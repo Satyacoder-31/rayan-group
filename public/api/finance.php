@@ -2200,9 +2200,11 @@ function removePayrollLinkedTransactionsPhp(&$db, $pdo, $slipId = '', $slipNo = 
     if (!empty($db['cash_vouchers']) && is_array($db['cash_vouchers'])) {
         $keptCvs = [];
         foreach ($db['cash_vouchers'] as $cv) {
-            $match = (!empty($slipId) && (($cv['payroll_id'] ?? '') === $slipId || ($cv['id'] ?? '') === ('cv-' . $slipId) || ($cv['id'] ?? '') === ('cv-pay-' . $slipId))) ||
-                     (!empty($slipNo) && (($cv['slip_no'] ?? '') === $slipNo || (stripos($cv['category'] ?? '', 'salary') !== false && strpos($cv['purpose'] ?? '', '(' . $slipNo . ')') !== false)));
-            if ($match) {
+            $cvPayId = $cv['payroll_id'] ?? '';
+            $matchById = !empty($slipId) && ($cvPayId === $slipId || ($cv['id'] ?? '') === ('cv-' . $slipId) || ($cv['id'] ?? '') === ('cv-pay-' . $slipId));
+            // Never delete a voucher belonging to a DIFFERENT payroll_id even if slip_no was reused
+            $matchBySlipNo = empty($cvPayId) && !empty($slipNo) && (($cv['slip_no'] ?? '') === $slipNo || (stripos($cv['category'] ?? '', 'salary') !== false && strpos($cv['purpose'] ?? '', '(' . $slipNo . ')') !== false));
+            if ($matchById || $matchBySlipNo) {
                 if (!empty($cv['id'])) $removedCvIds[] = $cv['id'];
             } else {
                 $keptCvs[] = $cv;
@@ -2215,9 +2217,11 @@ function removePayrollLinkedTransactionsPhp(&$db, $pdo, $slipId = '', $slipNo = 
     if (!empty($db['bank_transfers']) && is_array($db['bank_transfers'])) {
         $keptWires = [];
         foreach ($db['bank_transfers'] as $bt) {
-            $match = (!empty($slipId) && (($bt['payroll_id'] ?? '') === $slipId || ($bt['id'] ?? '') === ('wire-' . $slipId))) ||
-                     (!empty($slipNo) && (($bt['slip_no'] ?? '') === $slipNo || ((($bt['type_label'] ?? '') === 'Salary & Wage Payout' || strpos($bt['purpose'] ?? '', 'Salary Payout') === 0) && strpos($bt['purpose'] ?? '', '(' . $slipNo . ')') !== false)));
-            if ($match) {
+            $btPayId = $bt['payroll_id'] ?? '';
+            $matchById = !empty($slipId) && ($btPayId === $slipId || ($bt['id'] ?? '') === ('wire-' . $slipId));
+            // Never delete a wire belonging to a DIFFERENT payroll_id even if slip_no was reused
+            $matchBySlipNo = empty($btPayId) && !empty($slipNo) && (($bt['slip_no'] ?? '') === $slipNo || ((($bt['type_label'] ?? '') === 'Salary & Wage Payout' || strpos($bt['purpose'] ?? '', 'Salary Payout') === 0) && strpos($bt['purpose'] ?? '', '(' . $slipNo . ')') !== false));
+            if ($matchById || $matchBySlipNo) {
                 if (!empty($bt['id'])) $removedWireIds[] = $bt['id'];
                 // Refund non-ADCB bank balance
                 $srcAcc = $bt['source_account_id'] ?? '';
@@ -5049,6 +5053,150 @@ function reconcileV139ChequeReferenceSequence(&$data, $pdo) {
     }
 }
 
+function reconcileV140CashPayrollVouchers(&$data, $pdo) {
+    if (!$data || !is_array($data)) return;
+    if ($pdo) {
+        try {
+            $chk = $pdo->query("SELECT setting_val FROM finance_settings WHERE setting_key = 'reconcile_cash_payroll_vouchers_v203'")->fetchColumn();
+            if ($chk === 'completed') return;
+        } catch (Exception $e) {}
+    }
+
+    if (!isset($data['cash_vouchers']) || !is_array($data['cash_vouchers'])) {
+        $data['cash_vouchers'] = [];
+    }
+
+    $existingVNos = [];
+    foreach ($data['cash_vouchers'] as $cv) {
+        if (!empty($cv['voucher_no'])) {
+            $existingVNos[strtolower(trim($cv['voucher_no']))] = $cv['id'] ?? '';
+        }
+    }
+
+    $addedVouchers = [];
+    $updatedSlips = [];
+
+    if (!empty($data['payroll']) && is_array($data['payroll'])) {
+        foreach ($data['payroll'] as &$p) {
+            if (strtolower(trim($p['status'] ?? '')) !== 'paid') continue;
+            $srcType = $p['payout_source_type'] ?? ($p['payment_source_type'] ?? 'bank');
+            if ($srcType !== 'cash') continue;
+
+            $amt = floatval($p['net_pay'] ?? 0);
+            if ($amt <= 0) {
+                $amt = max(0.0, floatval($p['total_earnings'] ?? 0) - floatval($p['total_deductions'] ?? 0));
+            }
+            if ($amt <= 0) continue;
+
+            $pId = $p['id'] ?? '';
+            $cvId = !empty($pId) ? ('cv-' . $pId) : '';
+            $empNo = trim($p['employee_no'] ?? '');
+
+            // Fix known duplicate payout_reference collisions (e.g. EN12007/EN12008 sharing SAL-Oct2026-EN12006)
+            $pRef = trim($p['payout_reference'] ?? '');
+            if ($pRef === 'SAL-Oct2026-EN12006' && ($empNo === 'EN12007' || $empNo === 'EN12008')) {
+                $pRef = 'SAL-Oct2026-' . $empNo;
+                $p['payout_reference'] = $pRef;
+                $updatedSlips[] = $p;
+            }
+
+            $hasCv = false;
+            foreach ($data['cash_vouchers'] as $cv) {
+                if (($cv['payroll_id'] ?? '') === $pId || (!empty($cvId) && ($cv['id'] ?? '') === $cvId)) {
+                    $hasCv = true;
+                    break;
+                }
+            }
+
+            if (!$hasCv) {
+                $baseVNo = $pRef ?: ('SAL-' . preg_replace('/[^a-zA-Z0-9]/', '', $p['month_year'] ?? 'Pay') . '-' . ($empNo ?: substr($pId, -4)));
+                $vNo = $baseVNo;
+                $vNoKey = strtolower(trim($vNo));
+                if (isset($existingVNos[$vNoKey]) && $existingVNos[$vNoKey] !== $cvId) {
+                    $vNo = $baseVNo . '-' . ($empNo ?: substr($pId, -4));
+                    $vNoKey = strtolower(trim($vNo));
+                }
+                if (isset($existingVNos[$vNoKey]) && $existingVNos[$vNoKey] !== $cvId) {
+                    $vNo = $baseVNo . '-' . substr($pId, -6);
+                }
+                $existingVNos[strtolower(trim($vNo))] = $cvId;
+
+                $regId = $p['payout_source_id'] ?? ($p['payment_source_id'] ?? 'cash-mw5esv3w');
+                if (empty($regId)) $regId = 'cash-mw5esv3w';
+                $regName = $p['payout_source_name'] ?? ($p['payment_source_name'] ?? 'RAYAN E-Wallets');
+                $payDate = $p['payment_date'] ?? date('Y-m-d');
+
+                $cvObj = [
+                    'id' => $cvId ?: ('cv-ps-' . round(microtime(true) * 1000)),
+                    'payroll_id' => $pId,
+                    'slip_no' => $p['slip_no'] ?? '',
+                    'voucher_no' => $vNo,
+                    'company_id' => $p['company_id'] ?? 'rayan-corp-uae',
+                    'register_id' => $regId,
+                    'cash_in_hand_id' => $regId,
+                    'register_name' => $regName,
+                    'custodian' => 'Arshad Alam Shaikh',
+                    'voucher_date' => $payDate,
+                    'date' => $payDate,
+                    'type' => 'outflow',
+                    'category' => 'Salary & Labor Payout',
+                    'payee' => $p['employee_name'] ?? 'Staff',
+                    'party_name' => $p['employee_name'] ?? 'Staff',
+                    'amount' => $amt,
+                    'currency' => $p['currency'] ?? 'AED',
+                    'purpose' => 'Salary Payout for ' . ($p['month_year'] ?? ($p['period_label'] ?? 'Payroll')) . ' to ' . ($p['employee_name'] ?? '') . ' (' . ($p['slip_no'] ?? '') . ')',
+                    'status' => 'Approved',
+                    'created_at' => gmdate('c')
+                ];
+                array_unshift($data['cash_vouchers'], $cvObj);
+                $addedVouchers[] = $cvObj;
+            }
+        }
+        unset($p);
+    }
+
+    recalculateAllFinanceBalances($data);
+
+    if ($pdo) {
+        try {
+            $colsCv = $pdo->query("SHOW COLUMNS FROM finance_cash_vouchers")->fetchAll(PDO::FETCH_COLUMN);
+            if (!in_array('register_id', $colsCv)) {
+                $pdo->exec("ALTER TABLE finance_cash_vouchers ADD COLUMN register_id VARCHAR(64) NULL AFTER company_id");
+            }
+            if (!empty($addedVouchers)) {
+                $stmtCv = $pdo->prepare("REPLACE INTO finance_cash_vouchers (id, company_id, register_id, voucher_no, voucher_date, register_name, custodian, payee, purpose, category, amount, currency, type, status, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+                foreach ($addedVouchers as $cvObj) {
+                    $stmtCv->execute([
+                        $cvObj['id'], $cvObj['company_id'], $cvObj['register_id'], $cvObj['voucher_no'],
+                        $cvObj['voucher_date'], $cvObj['register_name'], $cvObj['custodian'], $cvObj['payee'],
+                        $cvObj['purpose'], $cvObj['category'], $cvObj['amount'], $cvObj['currency'],
+                        $cvObj['type'], $cvObj['status'], json_encode($cvObj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                    ]);
+                }
+            }
+            if (!empty($updatedSlips)) {
+                $stmtPay = $pdo->prepare("UPDATE finance_payroll SET data_json = ?, updated_at = NOW() WHERE id = ?");
+                foreach ($updatedSlips as $sp) {
+                    $stmtPay->execute([json_encode($sp, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $sp['id']]);
+                }
+            }
+            if (!empty($data['cash_in_hand']) && is_array($data['cash_in_hand'])) {
+                $stmtCih = $pdo->prepare("UPDATE finance_cash_in_hand SET balance = ?, data_json = ?, updated_at = NOW() WHERE id = ?");
+                foreach ($data['cash_in_hand'] as $cih) {
+                    if (!empty($cih['id'])) {
+                        $stmtCih->execute([floatval($cih['balance'] ?? 0), json_encode($cih, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), $cih['id']]);
+                    }
+                }
+            }
+            $pdo->prepare("REPLACE INTO finance_state (id, state_json, updated_at) VALUES (1, ?, NOW())")
+                ->execute([json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
+            $pdo->exec("REPLACE INTO finance_settings (setting_key, setting_val, updated_at) VALUES ('reconcile_cash_payroll_vouchers_v203', 'completed', NOW())");
+        } catch (Exception $e) {
+            error_log('Migration v203 error: ' . $e->getMessage());
+        }
+    }
+}
+
 function loadFinanceDb($pdo, $dataFile, $candidates) {
     // A. Check Hostinger MySQL Database first
     if ($pdo) {
@@ -6857,6 +7005,7 @@ function loadFinanceDb($pdo, $dataFile, $candidates) {
                     reconcileV137Fix3AedBankCashDiscrepancy($data, $pdo);
                     reconcileV138FixChequeInHandMissingForRec44071($data, $pdo);
                     reconcileV139ChequeReferenceSequence($data, $pdo);
+                    reconcileV140CashPayrollVouchers($data, $pdo);
                     recalculateAllFinanceBalances($data);
                     return $data;
                 }
@@ -6887,6 +7036,7 @@ function loadFinanceDb($pdo, $dataFile, $candidates) {
                 reconcileV137Fix3AedBankCashDiscrepancy($data, $pdo);
                 reconcileV138FixChequeInHandMissingForRec44071($data, $pdo);
                 reconcileV139ChequeReferenceSequence($data, $pdo);
+                reconcileV140CashPayrollVouchers($data, $pdo);
                 recalculateAllFinanceBalances($data);
                 // If MySQL was empty, seed it now with this data!
                 if ($pdo) {
@@ -10886,10 +11036,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':data_json' => json_encode($wireObj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
                     ]);
 
-                    $stmtCv = $pdo->prepare("REPLACE INTO finance_cash_vouchers (id, company_id, voucher_no, voucher_date, register_name, custodian, payee, purpose, category, amount, currency, type, status, data_json, updated_at) VALUES (:id, :company_id, :voucher_no, :voucher_date, :register_name, :custodian, :payee, :purpose, :category, :amount, :currency, :type, :status, :data_json, NOW())");
+                    $stmtCv = $pdo->prepare("REPLACE INTO finance_cash_vouchers (id, company_id, register_id, voucher_no, voucher_date, register_name, custodian, payee, purpose, category, amount, currency, type, status, data_json, updated_at) VALUES (:id, :company_id, :register_id, :voucher_no, :voucher_date, :register_name, :custodian, :payee, :purpose, :category, :amount, :currency, :type, :status, :data_json, NOW())");
                     $stmtCv->execute([
                         ':id' => $voucherObj['id'],
                         ':company_id' => $voucherObj['company_id'],
+                        ':register_id' => $voucherObj['register_id'] ?? 'cash-mw5esv3w',
                         ':voucher_no' => $voucherObj['voucher_no'],
                         ':voucher_date' => $voucherObj['date'],
                         ':register_name' => $voucherObj['register_name'],
@@ -11003,10 +11154,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmtCih = $pdo->prepare("UPDATE finance_cash_in_hand SET balance = :balance, last_replenished = :last_replenished, updated_at = NOW() WHERE id = :id");
                     $stmtCih->execute([':balance' => floatval($destVault['balance']), ':last_replenished' => $transferDate, ':id' => $destVault['id']]);
 
-                    $stmtCv = $pdo->prepare("REPLACE INTO finance_cash_vouchers (id, company_id, voucher_no, voucher_date, register_name, custodian, payee, purpose, category, amount, currency, type, status, data_json, updated_at) VALUES (:id, :company_id, :voucher_no, :voucher_date, :register_name, :custodian, :payee, :purpose, :category, :amount, :currency, :type, :status, :data_json, NOW())");
+                    $stmtCv = $pdo->prepare("REPLACE INTO finance_cash_vouchers (id, company_id, register_id, voucher_no, voucher_date, register_name, custodian, payee, purpose, category, amount, currency, type, status, data_json, updated_at) VALUES (:id, :company_id, :register_id, :voucher_no, :voucher_date, :register_name, :custodian, :payee, :purpose, :category, :amount, :currency, :type, :status, :data_json, NOW())");
                     $stmtCv->execute([
                         ':id' => $voucherObj['id'],
                         ':company_id' => $voucherObj['company_id'],
+                        ':register_id' => $voucherObj['register_id'] ?? 'cash-mw5esv3w',
                         ':voucher_no' => $voucherObj['voucher_no'],
                         ':voucher_date' => $voucherObj['date'],
                         ':register_name' => $voucherObj['register_name'],
@@ -11182,10 +11334,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':data_json' => json_encode($wireObj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
                     ]);
 
-                    $stmtCv = $pdo->prepare("REPLACE INTO finance_cash_vouchers (id, company_id, voucher_no, voucher_date, register_name, custodian, payee, purpose, category, amount, currency, type, status, data_json, updated_at) VALUES (:id, :company_id, :voucher_no, :voucher_date, :register_name, :custodian, :payee, :purpose, :category, :amount, :currency, :type, :status, :data_json, NOW())");
+                    $stmtCv = $pdo->prepare("REPLACE INTO finance_cash_vouchers (id, company_id, register_id, voucher_no, voucher_date, register_name, custodian, payee, purpose, category, amount, currency, type, status, data_json, updated_at) VALUES (:id, :company_id, :register_id, :voucher_no, :voucher_date, :register_name, :custodian, :payee, :purpose, :category, :amount, :currency, :type, :status, :data_json, NOW())");
                     $stmtCv->execute([
                         ':id' => $voucherObj['id'],
                         ':company_id' => $voucherObj['company_id'],
+                        ':register_id' => $voucherObj['register_id'] ?? 'cash-mw5esv3w',
                         ':voucher_no' => $voucherObj['voucher_no'],
                         ':voucher_date' => $voucherObj['date'],
                         ':register_name' => $voucherObj['register_name'],
@@ -12648,6 +12801,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 $sourceName = $regName;
+
+                // Ensure voucher_no never collides with a different payroll cash voucher
+                $basePayoutRef = $payoutRef;
+                if (!empty($db['cash_vouchers']) && is_array($db['cash_vouchers'])) {
+                    $cvTargetId = !empty($slipId) ? ('cv-' . $slipId) : '';
+                    $hasCollision = false;
+                    foreach ($db['cash_vouchers'] as $chkCv) {
+                        if (strtolower(trim($chkCv['voucher_no'] ?? '')) === strtolower(trim($payoutRef)) &&
+                            ($chkCv['id'] ?? '') !== $cvTargetId &&
+                            ($chkCv['payroll_id'] ?? '') !== $slipId) {
+                            $hasCollision = true;
+                            break;
+                        }
+                    }
+                    if ($hasCollision) {
+                        $payoutRef = $basePayoutRef . '-' . ($slipData['employee_no'] ?? substr($slipId, -4));
+                    }
+                }
 
                 // Create Cash Voucher in db and MySQL with proper register_id & payee columns
                 $cvObj = [

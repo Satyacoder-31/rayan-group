@@ -482,8 +482,9 @@ class FinanceApp {
         return item.id;
       }
       if (colKey === 'cash_vouchers') {
+        if (item.id) return item.id;
         if (item.voucher_no) return `vouch-${item.voucher_no.trim().toLowerCase()}`;
-        return item.id;
+        return null;
       }
       return item.id || item.reference_no || item.account_number || item.iban || item.code || (item.name ? `named-${item.name.trim().toLowerCase()}` : null);
     };
@@ -2619,7 +2620,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v202';
+    const CURRENT_DB_VERSION = 'v2026_clean_v203';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -2658,10 +2659,11 @@ class FinanceApp {
 
   async fetchRemoteDatabase() {
     // 2. Fetch authoritative state directly from Hostinger MySQL Database API
-    const endpoints = ['/api/finance.php?action=get_state', '/api/finance?action=get_state'];
+    const cb = Date.now();
+    const endpoints = [`/api/finance.php?action=get_state&t=${cb}`, `/api/finance?action=get_state&t=${cb}`];
     for (const ep of endpoints) {
       try {
-        const res = await fetch(ep);
+        const res = await fetch(ep, { cache: 'no-store' });
         if (res.ok) {
           const json = await res.json();
           if (json.data && typeof json.data === 'object' && json.data.companies && json.data.companies.length > 0) {

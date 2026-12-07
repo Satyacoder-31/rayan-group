@@ -391,7 +391,7 @@ export function registerPayrollModules(FinanceApp) {
           if (srcType === 'cash') {
             const hasValidCv = (this.db.cash_vouchers || []).some(v =>
               v && v.register_id && Number(v.amount) > 0 &&
-              (v.payroll_id === slip.id || (slip.slip_no && (v.slip_no === slip.slip_no || (v.purpose && v.purpose.includes(slip.slip_no)))))
+              (v.payroll_id === slip.id || v.id === `cv-${slip.id}` || (!v.payroll_id && slip.slip_no && (v.slip_no === slip.slip_no || (v.purpose && v.purpose.includes(slip.slip_no)))))
             );
             if (!hasValidCv && typeof this.applyPayrollPayoutDeduction === 'function') {
               this.applyPayrollPayoutDeduction(slip);
@@ -399,7 +399,7 @@ export function registerPayrollModules(FinanceApp) {
           } else {
             const hasValidWire = (this.db.bank_transfers || []).some(w =>
               w && w.source_account_id && Number(w.amount) > 0 &&
-              (w.payroll_id === slip.id || (slip.slip_no && (w.slip_no === slip.slip_no || (w.purpose && w.purpose.includes(slip.slip_no)))))
+              (w.payroll_id === slip.id || w.id === `wire-${slip.id}` || (!w.payroll_id && slip.slip_no && (w.slip_no === slip.slip_no || (w.purpose && w.purpose.includes(slip.slip_no)))))
             );
             if (!hasValidWire && typeof this.applyPayrollPayoutDeduction === 'function') {
               this.applyPayrollPayoutDeduction(slip);
@@ -4418,8 +4418,8 @@ export function registerPayrollModules(FinanceApp) {
       this.db.cash_vouchers = this.db.cash_vouchers.filter(v => {
         if (!v) return false;
         if (sId && (v.payroll_id === sId || v.id === `cv-${sId}` || v.id === `cv-pay-${sId}`)) return false;
-        if (sNo && v.slip_no === sNo) return false;
-        if (sNo && (v.category || '').toLowerCase().includes('salary') && (v.purpose || '').includes(`(${sNo})`)) return false;
+        if (!v.payroll_id && sNo && v.slip_no === sNo) return false;
+        if (!v.payroll_id && sNo && (v.category || '').toLowerCase().includes('salary') && (v.purpose || '').includes(`(${sNo})`)) return false;
         return true;
       });
     }
@@ -4429,8 +4429,8 @@ export function registerPayrollModules(FinanceApp) {
       this.db.bank_transfers = this.db.bank_transfers.filter(w => {
         if (!w) return false;
         const match = (sId && (w.payroll_id === sId || w.id === `wire-${sId}`)) ||
-          (sNo && w.slip_no === sNo) ||
-          (sNo && (w.type_label === 'Salary & Wage Payout' || (w.purpose || '').startsWith('Salary Payout')) && (w.purpose || '').includes(`(${sNo})`));
+          (!w.payroll_id && sNo && w.slip_no === sNo) ||
+          (!w.payroll_id && sNo && (w.type_label === 'Salary & Wage Payout' || (w.purpose || '').startsWith('Salary Payout')) && (w.purpose || '').includes(`(${sNo})`));
         if (match) {
           removedWires.push(w);
           return false;
@@ -4474,7 +4474,17 @@ export function registerPayrollModules(FinanceApp) {
         slip.payment_source_name = reg.register_name;
 
         if (!Array.isArray(this.db.cash_vouchers)) this.db.cash_vouchers = [];
-        const cvNo = slip.payout_reference || `CV-SAL-${slip.employee_no || 'EMP'}-${Date.now().toString().slice(-4)}`;
+        const baseCvNo = slip.payout_reference || `CV-SAL-${slip.employee_no || 'EMP'}-${Date.now().toString().slice(-4)}`;
+        const cvTargetId = slip.id ? `cv-${slip.id}` : '';
+        let cvNo = baseCvNo;
+        const hasCollision = this.db.cash_vouchers.some(v =>
+          v && String(v.voucher_no || '').trim().toLowerCase() === cvNo.trim().toLowerCase() &&
+          v.id !== cvTargetId && v.payroll_id !== slip.id
+        );
+        if (hasCollision) {
+          cvNo = `${baseCvNo}-${slip.employee_no || String(slip.id || '').slice(-4)}`;
+          slip.payout_reference = cvNo;
+        }
         this.db.cash_vouchers.unshift({
           id: slip.id ? `cv-${slip.id}` : `cv-${Date.now()}`,
           payroll_id: slip.id || '',
