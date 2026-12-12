@@ -4,7 +4,10 @@
  * 2. Material Delivery Note (إذن تسليم مواد)
  * 3. Subcontractor Undertaking Letter (خطاب تعهد مقاول من الباطن)
  * 4. Corporate Official Letter (Editable Letterhead / Latter Editable)
+ * 5. Commercial Proposal / Quotation (4-page editable format)
  */
+
+import { buildQuotationSeed, getNextQuotationNumber, DEFAULT_CONTRACT_CLAUSES, QUOTATION_PREFIX } from './quotation-seed.js';
 
 export function registerDocumentModules(FinanceApp) {
   const proto = FinanceApp.prototype;
@@ -3662,4 +3665,1275 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     triggerCSVDownload(this, `Corporate_Letters_${new Date().toISOString().split('T')[0]}.csv`, csvContent);
     this.showNotification('Corporate Letters exported to CSV successfully.', 'success');
   };
+
+  // ==========================================================================
+  // 5. COMMERCIAL PROPOSAL / QUOTATION — 4-PAGE EDITABLE FORMAT
+  // ==========================================================================
+  const quotationRound = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const quotationFmt = (n) => new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(Number(n) || 0);
+  const quotationAed = (n) => `AED ${quotationFmt(n)}`;
+  const quotationDate = (value) => {
+    if (!value) return '';
+    const raw = String(value).slice(0, 10);
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return raw;
+    return `${m[3]}-${m[2]}-${m[1]}`;
+  };
+  const quotationDateShort = (value) => {
+    if (!value) return '';
+    const d = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return String(value);
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
+  };
+  const quotationReference = (q) => q.quotation_no || q.ref_no || `${QUOTATION_PREFIX}${q.quote_no || ''}`;
+  const quotationTotals = (q) => {
+    const items = Array.isArray(q.items) ? q.items : [];
+    const itemsTotal = quotationRound(items.reduce((sum, it) => {
+      return sum + ((Number(it.qty) || 0) * (Number(it.rate) || 0));
+    }, 0));
+    const adjustment = quotationRound(q.adjustment || 0);
+    const taxable = quotationRound(itemsTotal + adjustment);
+    const vatRate = Number(q.vat_rate ?? 5) || 0;
+    const vatAmount = quotationRound(taxable * vatRate / 100);
+    const grandTotal = quotationRound(taxable + vatAmount);
+    return { itemsTotal, adjustment, taxable, vatRate, vatAmount, grandTotal };
+  };
+  const quotationRowTotal = (it) => quotationRound((Number(it.qty) || 0) * (Number(it.rate) || 0));
+  const quotationFooterHtml = () => `
+    <div class="quote-footer">
+      Tel: +971-25654497 &nbsp;|&nbsp; Abu Dhabi, United Arab Emirates &nbsp;|&nbsp; info@rayan-group.com &nbsp;|&nbsp; www.rayan-group.com
+    </div>`;
+  const quotationTopbarHtml = (q) => `
+    <div class="quote-topbar">
+      <div class="quote-ref-pill">Ref# &nbsp;|&nbsp; ${escapeHtml(quotationReference(q))}</div>
+      <img src="/assets/docs/rayan-engineering-header-logo.png" alt="RAYAN ENGINEERING" class="quote-page-logo">
+    </div>`;
+
+  const quotationItemRowHtml = (item, idx) => {
+    const it = item || {};
+    return `
+      <tr class="quo-item-row">
+        <td style="padding:0.45rem 0.5rem; text-align:center; color:#94a3b8; font-weight:700; font-size:0.78rem;">${idx + 1}</td>
+        <td style="padding:0.45rem 0.5rem;">
+          <input type="text" class="fin-form-input quo-item-desc" value="${escapeHtml(it.description || '')}" placeholder="Supply and installation of..." style="width:100%; font-size:0.8rem;">
+        </td>
+        <td style="padding:0.45rem 0.5rem;">
+          <input type="text" class="fin-form-input quo-item-scope" value="${escapeHtml(it.scope || '')}" placeholder="Scope of works" style="width:100%; font-size:0.78rem;">
+        </td>
+        <td style="padding:0.45rem 0.5rem;">
+          <input type="text" class="fin-form-input quo-item-location" value="${escapeHtml(it.location || '')}" placeholder="Location" style="width:100%; font-size:0.78rem;">
+        </td>
+        <td style="padding:0.45rem 0.5rem;">
+          <input type="text" class="fin-form-input quo-item-unit" value="${escapeHtml(it.unit || 'Sqm')}" placeholder="Sqm" style="width:100%; text-align:center; font-size:0.78rem;">
+        </td>
+        <td style="padding:0.45rem 0.5rem;">
+          <input type="number" step="any" class="fin-form-input quo-item-qty" value="${it.qty ?? 1}" style="width:100%; text-align:right; font-size:0.8rem;">
+        </td>
+        <td style="padding:0.45rem 0.5rem;">
+          <input type="number" step="any" class="fin-form-input quo-item-rate" value="${it.rate ?? 0}" style="width:100%; text-align:right; font-size:0.8rem;">
+        </td>
+        <td style="padding:0.45rem 0.5rem; text-align:right; font-weight:800; color:#10b981; font-size:0.8rem; white-space:nowrap;">
+          <span class="quo-item-total">${quotationAed(quotationRowTotal(it))}</span>
+        </td>
+        <td style="padding:0.45rem 0.35rem; text-align:center;">
+          <button type="button" class="fin-row-del-btn" onclick="window.finApp.removeQuotationItemRow(this)" title="Remove Item">&times;</button>
+        </td>
+      </tr>`;
+  };
+
+  const quotationClauseRowHtml = (clause, idx) => {
+    const c = clause || {};
+    return `
+      <tr class="quo-clause-row">
+        <td style="padding:0.55rem 0.5rem; text-align:center; color:#38bdf8; font-weight:800; font-size:0.8rem; white-space:nowrap;">
+          <span class="quo-clause-no">${idx + 1}</span>
+        </td>
+        <td style="padding:0.55rem 0.5rem; width:27%;">
+          <input type="text" class="fin-form-input quo-clause-title" value="${escapeHtml(c.title || '')}" placeholder="Clause title" style="width:100%; font-size:0.8rem; font-weight:700;">
+        </td>
+        <td style="padding:0.55rem 0.5rem;">
+          <textarea class="fin-form-input quo-clause-body" rows="3" placeholder="Clause wording" style="width:100%; font-size:0.78rem; resize:vertical;">${escapeHtml(c.body || '')}</textarea>
+        </td>
+        <td style="padding:0.55rem 0.35rem; text-align:center;">
+          <button type="button" class="fin-row-del-btn" onclick="window.finApp.removeQuotationClauseRow(this)" title="Remove Clause">&times;</button>
+        </td>
+      </tr>`;
+  };
+
+  proto.renderQuotationRows = function (quotations, query = '') {
+    if (!quotations || !quotations.length) {
+      return `
+        <tr>
+          <td colspan="8" style="text-align:center; padding:2.5rem 1rem; color:#94a3b8;">
+            <div style="font-size:1.8rem; margin-bottom:0.5rem;">🧾</div>
+            <div style="font-weight:700; font-size:1rem; color:#f8fafc;">No Commercial Proposals found ${query ? `matching "${query.replace(/</g, '&lt;').replace(/>/g, '&gt;')}"` : ''}</div>
+            <div style="font-size:0.8rem; margin-top:0.25rem;">Click "+ Create Quotation" to issue a new commercial proposal starting from RFQ-REC-RG-45038.</div>
+          </td>
+        </tr>`;
+    }
+
+    return quotations.map((q, idx) => {
+      const totals = quotationTotals(q);
+      const status = (q.status || 'Issued').toLowerCase();
+      const badgeColor = status === 'approved' ? '#10b981' : status === 'draft' ? '#f59e0b' : status === 'rejected' ? '#ef4444' : '#38bdf8';
+      return `
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+          <td style="text-align:center; font-weight:700; color:#64748b; width:45px;">${idx + 1}</td>
+          <td style="white-space:nowrap; min-width:180px;" class="fin-inv-number-cell">
+            <div style="cursor:pointer; font-weight:800; color:#38bdf8; font-size:0.86rem;" onclick="window.finApp.openQuotationPrintModal('${q.id}')" title="View / Print Commercial Proposal">
+              ${escapeHtml(quotationReference(q))}
+            </div>
+            <div style="font-size:0.7rem; color:#94a3b8; font-weight:500;">Rev. ${escapeHtml(q.revision ?? 0)}</div>
+          </td>
+          <td style="white-space:nowrap; color:#cbd5e1; font-size:0.82rem; min-width:110px;">${escapeHtml(quotationDate(q.date))}</td>
+          <td style="white-space:nowrap; min-width:210px;">
+            <div style="font-weight:700; color:#f8fafc; font-size:0.84rem;">${escapeHtml(q.client_name || 'Client')}</div>
+            <div style="font-size:0.72rem; color:#94a3b8;">${escapeHtml(q.location || '')}</div>
+          </td>
+          <td style="min-width:240px; font-weight:600; color:#cbd5e1; font-size:0.82rem;">
+            <div style="max-width:330px; white-space:normal;">${escapeHtml(q.project_name || q.project_short || 'Project')}</div>
+          </td>
+          <td style="text-align:right; white-space:nowrap; font-weight:800; color:#f8fafc; font-variant-numeric:tabular-nums; min-width:135px;">${quotationAed(totals.grandTotal)}</td>
+          <td style="text-align:center; white-space:nowrap; min-width:100px;">
+            <span class="fin-badge" style="font-size:0.72rem; color:${badgeColor}; border-color:${badgeColor}66; background:${badgeColor}15;">${escapeHtml(q.status || 'Issued')}</span>
+          </td>
+          <td style="text-align:right; white-space:nowrap; min-width:245px;">
+            <button type="button" class="fin-btn-row-action" style="color:#00e5d2; font-weight:700;" onclick="window.finApp.openQuotationPrintModal('${q.id}')" title="Print / View">Print / View</button>
+            <button type="button" class="fin-btn-row-action" style="color:#f59e0b; font-weight:700;" onclick="window.finApp.openQuotationModal('${q.id}')" title="Edit Quotation">Edit</button>
+            <button type="button" class="fin-btn-row-action" style="color:#38bdf8; font-weight:700;" onclick="window.finApp.duplicateQuotation('${q.id}')" title="Duplicate Quotation">Copy</button>
+            <button type="button" class="fin-btn-row-action" style="color:#ef4444;" onclick="window.finApp.deleteQuotation('${q.id}')" title="Delete Quotation">Delete</button>
+          </td>
+        </tr>`;
+    }).join('');
+  };
+
+  proto.renderQuotationsTab = function (root) {
+    if (!Array.isArray(this.db.quotations)) this.db.quotations = [];
+    const quotations = this.db.quotations;
+    this.quoSearchQuery = this.quoSearchQuery || '';
+    this.quoFilterStatus = this.quoFilterStatus || 'all';
+    this.quoSort = this.quoSort || 'serial-desc';
+
+    const issuedCount = quotations.filter(q => (q.status || '').toLowerCase() === 'issued').length;
+    const totalValue = quotations.reduce((sum, q) => sum + quotationTotals(q).grandTotal, 0);
+
+    const html = `
+      <div class="fin-tab-pane active" id="pane-quotations">
+        <div class="fin-panel-card" style="margin-bottom:1.5rem;">
+          <div class="fin-panel-header" style="flex-wrap:wrap; gap:1rem; align-items:flex-start;">
+            <div>
+              <h2 class="fin-panel-title" style="font-size:1.35rem; display:flex; align-items:center; gap:0.6rem;">
+                <span>🧾</span>
+                <span>Commercial Proposals &amp; Quotations</span>
+                <span class="fin-badge fin-badge-issued" style="font-size:0.75rem;">${quotations.length} Total</span>
+              </h2>
+              <p style="color:#94a3b8; font-size:0.82rem; margin-top:0.25rem;">
+                Editable 4-page commercial proposals — cover letter, tender summary, schedule of prices, and contract clauses. Numbering begins at RFQ-REC-RG-45038.
+              </p>
+            </div>
+            <div class="fin-panel-actions" style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="fin-btn-quick" style="border-color:rgba(255,255,255,0.2); color:#cbd5e1;" onclick="window.finApp.refreshDatabaseAndRender()">
+                🔄 Sync &amp; Refresh
+              </button>
+              <button type="button" class="fin-btn-quick primary" onclick="window.finApp.openQuotationModal()">
+                + Create Quotation
+              </button>
+              <button type="button" class="fin-btn-quick" style="border-color:#38bdf8; color:#38bdf8;" onclick="window.finApp.exportQuotationsCSV()">
+                📥 Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem; margin-top:1.25rem; margin-bottom:1.25rem;">
+            <div style="background:rgba(15,23,42,0.6); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:1rem;">
+              <div style="font-size:0.75rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">Total Quotations</div>
+              <div style="font-size:1.6rem; font-weight:800; color:#f8fafc; margin-top:0.25rem;">${quotations.length}</div>
+            </div>
+            <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:1rem;">
+              <div style="font-size:0.75rem; color:#34d399; text-transform:uppercase; font-weight:700;">Issued Proposals</div>
+              <div style="font-size:1.6rem; font-weight:800; color:#10b981; margin-top:0.25rem;">${issuedCount}</div>
+            </div>
+            <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:1rem;">
+              <div style="font-size:0.75rem; color:#38bdf8; text-transform:uppercase; font-weight:700;">Total Quoted Value</div>
+              <div style="font-size:1.35rem; font-weight:800; color:#38bdf8; margin-top:0.35rem;">${quotationAed(totalValue)}</div>
+            </div>
+          </div>
+
+          <div class="fin-table-filter-bar" style="display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center; margin-bottom:1.15rem;">
+            <div style="position:relative; flex:1; min-width:280px; max-width:480px;">
+              <input type="text" id="quo-filter-search" class="fin-filter-input" placeholder="🔍 Search quotation #, client, project, contact..." value="${escapeHtml(this.quoSearchQuery)}" style="width:100%; padding-left:2.2rem; padding-right:2rem; box-sizing:border-box;">
+              <span style="position:absolute; left:0.75rem; top:50%; transform:translateY(-50%); color:#64748b; font-size:0.9rem; pointer-events:none;">🔍</span>
+              <button type="button" id="quo-search-clear" style="display:${this.quoSearchQuery ? 'block' : 'none'}; position:absolute; right:0.6rem; top:50%; transform:translateY(-50%); background:none; border:none; color:#94a3b8; cursor:pointer; font-size:0.9rem; padding:0;" title="Clear search">✕</button>
+            </div>
+            <select id="quo-filter-status" class="fin-select-pill">
+              <option value="all" ${this.quoFilterStatus === 'all' ? 'selected' : ''}>All Statuses (${quotations.length})</option>
+              <option value="issued" ${this.quoFilterStatus === 'issued' ? 'selected' : ''}>Issued (${quotations.filter(q => (q.status || '').toLowerCase() === 'issued').length})</option>
+              <option value="draft" ${this.quoFilterStatus === 'draft' ? 'selected' : ''}>Draft (${quotations.filter(q => (q.status || '').toLowerCase() === 'draft').length})</option>
+              <option value="approved" ${this.quoFilterStatus === 'approved' ? 'selected' : ''}>Approved (${quotations.filter(q => (q.status || '').toLowerCase() === 'approved').length})</option>
+            </select>
+            <select id="quo-filter-sort" class="fin-select-pill" title="Order Quotations">
+              <option value="serial-desc" ${this.quoSort === 'serial-desc' ? 'selected' : ''}>🔢 Quotation # (High to Low)</option>
+              <option value="serial-asc" ${this.quoSort === 'serial-asc' ? 'selected' : ''}>🔢 Quotation # (Low to High)</option>
+              <option value="date-desc" ${this.quoSort === 'date-desc' ? 'selected' : ''}>📅 Date (Newest First)</option>
+              <option value="date-asc" ${this.quoSort === 'date-asc' ? 'selected' : ''}>📅 Date (Oldest First)</option>
+              <option value="client-asc" ${this.quoSort === 'client-asc' ? 'selected' : ''}>🔤 Client (A to Z)</option>
+              <option value="client-desc" ${this.quoSort === 'client-desc' ? 'selected' : ''}>🔤 Client (Z to A)</option>
+            </select>
+            <div id="quo-count-badge" style="font-size:0.75rem; color:#94a3b8; font-weight:600; margin-left:auto;">
+              Showing <span id="quo-showing-count">${quotations.length}</span> of ${quotations.length} quotations
+            </div>
+          </div>
+
+          <div class="fin-table-responsive">
+            <table class="fin-data-table" id="quo-data-table">
+              <thead>
+                <tr>
+                  <th style="width:45px; text-align:center; white-space:nowrap;">#</th>
+                  <th style="white-space:nowrap; min-width:180px;">QUOTATION REF</th>
+                  <th style="white-space:nowrap; min-width:110px;">DATE</th>
+                  <th style="white-space:nowrap; min-width:210px;">CLIENT</th>
+                  <th style="white-space:nowrap; min-width:240px;">PROJECT</th>
+                  <th style="text-align:right; white-space:nowrap; min-width:135px;">GRAND TOTAL</th>
+                  <th style="text-align:center; white-space:nowrap; min-width:100px;">STATUS</th>
+                  <th style="text-align:right; white-space:nowrap; min-width:245px;">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="quo-table-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+
+    root.innerHTML = html;
+
+    const tbody = document.getElementById('quo-table-tbody');
+    const sInput = document.getElementById('quo-filter-search');
+    const sClear = document.getElementById('quo-search-clear');
+    const fStatus = document.getElementById('quo-filter-status');
+    const fSort = document.getElementById('quo-filter-sort');
+    const countBadge = document.getElementById('quo-showing-count');
+
+    const updateFilter = () => {
+      const q = (sInput?.value || '').toLowerCase().trim();
+      const status = fStatus?.value || 'all';
+      const sort = fSort?.value || 'serial-desc';
+      this.quoSearchQuery = q;
+      this.quoFilterStatus = status;
+      this.quoSort = sort;
+      if (sClear) sClear.style.display = q ? 'block' : 'none';
+
+      let list = quotations.filter(item => {
+        const matchQuery = !q ||
+          (item.quotation_no || '').toLowerCase().includes(q) ||
+          (item.ref_no || '').toLowerCase().includes(q) ||
+          (item.client_name || '').toLowerCase().includes(q) ||
+          (item.project_name || '').toLowerCase().includes(q) ||
+          (item.project_short || '').toLowerCase().includes(q) ||
+          (item.contact_person || '').toLowerCase().includes(q) ||
+          (item.contact_email || '').toLowerCase().includes(q) ||
+          (item.tender_reference_number || '').toLowerCase().includes(q);
+        const matchStatus = status === 'all' || (item.status || 'issued').toLowerCase() === status;
+        return matchQuery && matchStatus;
+      });
+
+      list.sort((a, b) => {
+        if (sort === 'serial-desc' || sort === 'serial-asc') {
+          const av = String(quotationReference(a));
+          const bv = String(quotationReference(b));
+          return sort === 'serial-desc' ? bv.localeCompare(av, undefined, { numeric: true }) : av.localeCompare(bv, undefined, { numeric: true });
+        }
+        if (sort === 'date-desc') return new Date(b.date || 0) - new Date(a.date || 0);
+        if (sort === 'date-asc') return new Date(a.date || 0) - new Date(b.date || 0);
+        if (sort === 'client-asc') return (a.client_name || '').localeCompare(b.client_name || '');
+        if (sort === 'client-desc') return (b.client_name || '').localeCompare(a.client_name || '');
+        return 0;
+      });
+
+      if (tbody) tbody.innerHTML = this.renderQuotationRows(list, q);
+      if (countBadge) countBadge.textContent = list.length;
+    };
+
+    if (sInput) sInput.oninput = () => updateFilter();
+    if (sClear) sClear.onclick = () => {
+      if (sInput) { sInput.value = ''; updateFilter(); sInput.focus(); }
+    };
+    if (fStatus) fStatus.onchange = () => updateFilter();
+    if (fSort) fSort.onchange = () => updateFilter();
+    updateFilter();
+  };
+
+  proto.openQuotationModal = function (quotationId = null) {
+    if (!Array.isArray(this.db.quotations)) this.db.quotations = [];
+    const isEdit = Boolean(quotationId);
+    let q = null;
+    if (isEdit) {
+      q = this.db.quotations.find(item => item.id === quotationId || quotationReference(item) === quotationId);
+    }
+
+    if (!q) {
+      const nextNo = getNextQuotationNumber(this.db.quotations);
+      const today = new Date().toISOString().slice(0, 10);
+      q = {
+        ...buildQuotationSeed(),
+        id: `quo-${Date.now()}`,
+        quotation_no: `${QUOTATION_PREFIX}${nextNo}`,
+        quote_no: String(nextNo),
+        ref_no: `${QUOTATION_PREFIX}${nextNo}`,
+        revision: 0,
+        date: today,
+        status: 'Draft',
+        client_name: '',
+        location: 'Abu Dhabi',
+        project_name: '',
+        project_short: '',
+        contact_person: '',
+        contact_mobile: '',
+        contact_email: '',
+        tender_client_name: '',
+        tender_project_name: '',
+        tender_location: 'Abu Dhabi',
+        tender_submission_date: today,
+        items: [{ srl: '1', description: '', scope: '', location: '', unit: 'Sqm', qty: 1, rate: 0 }],
+        adjustment: 0,
+        vat_rate: 5,
+        signatory_date: today,
+        contract_clauses: JSON.parse(JSON.stringify(DEFAULT_CONTRACT_CLAUSES)),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    const items = Array.isArray(q.items) && q.items.length ? q.items : [{ srl: '1', description: '', scope: '', location: '', unit: 'Sqm', qty: 1, rate: 0 }];
+    const clauses = Array.isArray(q.contract_clauses) && q.contract_clauses.length ? q.contract_clauses : DEFAULT_CONTRACT_CLAUSES;
+    const totals = quotationTotals(q);
+
+    const modalHtml = `
+      <div class="fin-modal-backdrop open" id="modal-quotation-edit">
+        <div class="fin-modal-dialog" style="max-width:1180px; max-height:94vh; background:#0d1527; border:1px solid rgba(56,189,248,0.25); box-shadow:0 25px 70px rgba(0,0,0,0.85); display:flex; flex-direction:column; border-radius:16px; overflow:hidden;">
+          <div class="fin-modal-header" style="background:linear-gradient(180deg, rgba(30,41,59,0.7) 0%, rgba(15,23,42,0.85) 100%); padding:1.15rem 1.6rem; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:0.75rem;">
+              <div style="width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg, rgba(56,189,248,0.2) 0%, rgba(0,153,230,0.3) 100%); border:1px solid rgba(56,189,248,0.35); display:flex; align-items:center; justify-content:center; font-size:1.35rem;">🧾</div>
+              <div>
+                <h3 class="fin-modal-title" style="margin:0; font-size:1.25rem; font-weight:800; color:#f8fafc;">
+                  ${isEdit ? 'Edit Commercial Proposal' : 'Create Commercial Proposal'}
+                </h3>
+                <p style="margin:2px 0 0; font-size:0.78rem; color:#94a3b8;">4-page editable quotation — cover letter, tender summary, schedule of prices &amp; contract clauses</p>
+              </div>
+            </div>
+            <button type="button" class="fin-modal-close" onclick="window.finApp.closeModal('modal-quotation-edit')" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); width:32px; height:32px; border-radius:8px; color:#cbd5e1; font-size:1.1rem;">&times;</button>
+          </div>
+
+          <form id="form-quotation-edit" class="fin-modal-body" style="padding:1.35rem 1.6rem; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:1.15rem;">
+            <input type="hidden" id="q-id" value="${escapeHtml(q.id)}">
+
+            <div class="fin-form-section-card">
+              <div class="fin-form-section-header">
+                <div class="fin-form-section-title"><span>📋</span><span>Quotation Reference &amp; Client Details</span></div>
+              </div>
+              <div class="fin-form-grid-3" style="margin-bottom:1.1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Quotation Ref # <span style="color:#ef4444;">*</span></label>
+                  <input type="text" id="q-number" class="fin-form-input" value="${escapeHtml(quotationReference(q))}" required style="font-weight:700; color:#38bdf8;">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Date <span style="color:#ef4444;">*</span></label>
+                  <input type="date" id="q-date" class="fin-form-input" value="${escapeHtml(q.date || '')}" required>
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Revision</label>
+                  <input type="number" step="1" id="q-revision" class="fin-form-input" value="${escapeHtml(q.revision ?? 0)}">
+                </div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1.1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Client / Employer <span style="color:#ef4444;">*</span></label>
+                  <input type="text" id="q-client" class="fin-form-input" value="${escapeHtml(q.client_name || '')}" required placeholder="M/S A&M ADS LLC">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Location</label>
+                  <input type="text" id="q-location" class="fin-form-input" value="${escapeHtml(q.location || '')}" placeholder="Abu Dhabi">
+                </div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1.1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Project Name (as printed in header table)</label>
+                  <input type="text" id="q-project" class="fin-form-input" value="${escapeHtml(q.project_name || '')}" placeholder="PROJECT: PARKER'S @ LULU, ABU DHABI.">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Short Project Name (used in cover letter)</label>
+                  <input type="text" id="q-project-short" class="fin-form-input" value="${escapeHtml(q.project_short || '')}" placeholder="Parker's @ Lulu">
+                </div>
+              </div>
+              <div class="fin-form-grid-3">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Contact Person</label>
+                  <input type="text" id="q-contact" class="fin-form-input" value="${escapeHtml(q.contact_person || '')}" placeholder="Mr. Ess kay">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Mobile No.</label>
+                  <input type="text" id="q-mobile" class="fin-form-input" value="${escapeHtml(q.contact_mobile || '')}" placeholder="0509767537">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Email Address</label>
+                  <input type="email" id="q-email" class="fin-form-input" value="${escapeHtml(q.contact_email || '')}" placeholder="client@example.com">
+                </div>
+              </div>
+            </div>
+
+            <div class="fin-form-section-card">
+              <div class="fin-form-section-header">
+                <div class="fin-form-section-title"><span>✉️</span><span>Page 1 — Cover Letter Text</span></div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Opening Paragraph</label>
+                  <textarea id="q-letter-intro" class="fin-form-input" rows="4" style="width:100%; resize:vertical;">${escapeHtml(q.letter_intro || '')}</textarea>
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Offer Sentence</label>
+                  <textarea id="q-letter-offer" class="fin-form-input" rows="4" style="width:100%; resize:vertical;">${escapeHtml(q.letter_offer_line || '')}</textarea>
+                </div>
+              </div>
+              <div class="fin-form-grid-2">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Closing Paragraph</label>
+                  <textarea id="q-letter-closing" class="fin-form-input" rows="4" style="width:100%; resize:vertical;">${escapeHtml(q.letter_closing || '')}</textarea>
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Sign-off</label>
+                  <input type="text" id="q-letter-signoff" class="fin-form-input" value="${escapeHtml(q.letter_signoff || 'Sincerely,')}">
+                </div>
+              </div>
+            </div>
+
+            <div class="fin-form-section-card">
+              <div class="fin-form-section-header">
+                <div class="fin-form-section-title"><span>📑</span><span>Page 2 — Tender Details</span></div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Tender Title</label>
+                  <input type="text" id="q-tender-title" class="fin-form-input" value="${escapeHtml(q.tender_title || '')}" placeholder="-">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Tender Reference Number</label>
+                  <input type="text" id="q-tender-ref" class="fin-form-input" value="${escapeHtml(q.tender_reference_number || '')}" placeholder="-">
+                </div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Client / Employer Name</label>
+                  <input type="text" id="q-tender-client" class="fin-form-input" value="${escapeHtml(q.tender_client_name || '')}">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Project Name</label>
+                  <input type="text" id="q-tender-project" class="fin-form-input" value="${escapeHtml(q.tender_project_name || '')}">
+                </div>
+              </div>
+              <div class="fin-form-grid-2">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Location</label>
+                  <input type="text" id="q-tender-location" class="fin-form-input" value="${escapeHtml(q.tender_location || '')}">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Tender Submission Date</label>
+                  <input type="date" id="q-tender-date" class="fin-form-input" value="${escapeHtml(q.tender_submission_date || '')}">
+                </div>
+              </div>
+            </div>
+
+            <div class="fin-form-section-card">
+              <div class="fin-form-section-header">
+                <div class="fin-form-section-title"><span>🏢</span><span>Page 2 — Bidder Details</span></div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Company Name</label>
+                  <input type="text" id="q-bidder-company" class="fin-form-input" value="${escapeHtml(q.bidder_company_name || '')}">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Trade License No.</label>
+                  <input type="text" id="q-bidder-license" class="fin-form-input" value="${escapeHtml(q.bidder_trade_license || '')}">
+                </div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">VAT Registration No.</label>
+                  <input type="text" id="q-bidder-vat" class="fin-form-input" value="${escapeHtml(q.bidder_vat_number || '')}">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Contact Person</label>
+                  <input type="text" id="q-bidder-contact" class="fin-form-input" value="${escapeHtml(q.bidder_contact_person || '')}">
+                </div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Designation</label>
+                  <input type="text" id="q-bidder-designation" class="fin-form-input" value="${escapeHtml(q.bidder_designation || '')}">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Contact Number</label>
+                  <input type="text" id="q-bidder-number" class="fin-form-input" value="${escapeHtml(q.bidder_contact_number || '')}">
+                </div>
+              </div>
+              <div class="fin-form-group" style="margin-bottom:0;">
+                <label class="fin-form-label">Email Address</label>
+                <input type="email" id="q-bidder-email" class="fin-form-input" value="${escapeHtml(q.bidder_email || '')}">
+              </div>
+            </div>
+
+            <div class="fin-form-section-card">
+              <div class="fin-form-section-header">
+                <div class="fin-form-section-title"><span>💰</span><span>Page 2 — Submission Summary, Declaration &amp; Signature</span></div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Tender Validity Period</label>
+                  <input type="text" id="q-validity" class="fin-form-input" value="${escapeHtml(q.validity_period || '')}">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Signatory Date</label>
+                  <input type="date" id="q-signatory-date" class="fin-form-input" value="${escapeHtml(q.signatory_date || '')}">
+                </div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Payment Terms Proposed</label>
+                  <textarea id="q-payment-terms" class="fin-form-input" rows="5" style="width:100%; resize:vertical;">${escapeHtml(q.payment_terms || '')}</textarea>
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Declaration</label>
+                  <textarea id="q-declaration" class="fin-form-input" rows="5" style="width:100%; resize:vertical;">${escapeHtml(q.declaration || '')}</textarea>
+                </div>
+              </div>
+              <div class="fin-form-grid-2">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Authorized Signatory</label>
+                  <input type="text" id="q-signatory-name" class="fin-form-input" value="${escapeHtml(q.signatory_name || '')}">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Designation</label>
+                  <input type="text" id="q-signatory-designation" class="fin-form-input" value="${escapeHtml(q.signatory_designation || '')}">
+                </div>
+              </div>
+            </div>
+
+            <div class="fin-form-section-card">
+              <div class="fin-form-section-header">
+                <div>
+                  <div class="fin-form-section-title"><span>📐</span><span>Page 3 — Schedule of Prices</span></div>
+                  <div class="fin-form-section-desc">Quantities and rates calculate the line totals, sub total, VAT and grand total automatically.</div>
+                </div>
+                <button type="button" class="fin-btn-quick" style="padding:6px 14px; font-size:0.78rem; border-color:#38bdf8; color:#38bdf8; font-weight:700;" onclick="window.finApp.addQuotationItemRow()">+ Add Line Item</button>
+              </div>
+              <div style="overflow-x:auto; border:1px solid rgba(255,255,255,0.08); border-radius:10px; background:rgba(11,17,30,0.65);">
+                <table class="fin-line-item-table" style="width:100%; min-width:1120px; border-collapse:collapse; margin:0;" id="table-quotation-items">
+                  <thead>
+                    <tr>
+                      <th style="padding:0.7rem 0.5rem; width:4%; text-align:center;">#</th>
+                      <th style="padding:0.7rem 0.5rem; width:32%;">Description</th>
+                      <th style="padding:0.7rem 0.5rem; width:22%;">Scope</th>
+                      <th style="padding:0.7rem 0.5rem; width:14%;">Location</th>
+                      <th style="padding:0.7rem 0.5rem; width:7%; text-align:center;">Uom</th>
+                      <th style="padding:0.7rem 0.5rem; width:7%; text-align:right;">Qty</th>
+                      <th style="padding:0.7rem 0.5rem; width:7%; text-align:right;">Rate</th>
+                      <th style="padding:0.7rem 0.5rem; width:10%; text-align:right;">Total</th>
+                      <th style="padding:0.7rem 0.5rem; width:3%;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="quo-items-body">
+                    ${items.map((it, idx) => quotationItemRowHtml(it, idx)).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0.85rem; margin-top:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Adjustment (AED)</label>
+                  <input type="number" step="any" id="q-adjustment" class="fin-form-input" value="${escapeHtml(q.adjustment ?? 0)}">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">VAT Rate (%)</label>
+                  <input type="number" step="any" id="q-vat-rate" class="fin-form-input" value="${escapeHtml(q.vat_rate ?? 5)}">
+                </div>
+                <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:0.7rem 0.9rem;">
+                  <div style="font-size:0.7rem; color:#34d399; text-transform:uppercase; font-weight:700;">Line Items</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:#f8fafc;" id="q-items-total">${quotationAed(totals.itemsTotal)}</div>
+                </div>
+                <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:0.7rem 0.9rem;">
+                  <div style="font-size:0.7rem; color:#38bdf8; text-transform:uppercase; font-weight:700;">Sub Total (Taxable)</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:#f8fafc;" id="q-subtotal">${quotationAed(totals.taxable)}</div>
+                </div>
+                <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); border-radius:8px; padding:0.7rem 0.9rem;">
+                  <div style="font-size:0.7rem; color:#f59e0b; text-transform:uppercase; font-weight:700;">VAT <span id="q-vat-label">${escapeHtml(totals.vatRate)}</span>%</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:#f8fafc;" id="q-vat-amount">${quotationAed(totals.vatAmount)}</div>
+                </div>
+                <div style="background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.5); border-radius:8px; padding:0.7rem 0.9rem;">
+                  <div style="font-size:0.7rem; color:#34d399; text-transform:uppercase; font-weight:700;">Grand Total</div>
+                  <div style="font-size:1.15rem; font-weight:800; color:#10b981;" id="q-grand-total">${quotationAed(totals.grandTotal)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="fin-form-section-card">
+              <div class="fin-form-section-header">
+                <div>
+                  <div class="fin-form-section-title"><span>📜</span><span>Page 4 — Contract Clauses</span></div>
+                  <div class="fin-form-section-desc">Edit the wording of any clause, add new clauses, or remove clauses that do not apply.</div>
+                </div>
+                <button type="button" class="fin-btn-quick" style="padding:6px 14px; font-size:0.78rem; border-color:#38bdf8; color:#38bdf8; font-weight:700;" onclick="window.finApp.addQuotationClauseRow()">+ Add Clause</button>
+              </div>
+              <div style="overflow-x:auto; border:1px solid rgba(255,255,255,0.08); border-radius:10px; background:rgba(11,17,30,0.65);">
+                <table class="fin-line-item-table" style="width:100%; min-width:860px; border-collapse:collapse; margin:0;" id="table-quotation-clauses">
+                  <thead>
+                    <tr>
+                      <th style="padding:0.7rem 0.5rem; width:6%; text-align:center;">No.</th>
+                      <th style="padding:0.7rem 0.5rem; width:27%;">Clause Title</th>
+                      <th style="padding:0.7rem 0.5rem;">Clause Wording</th>
+                      <th style="padding:0.7rem 0.5rem; width:3%;"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="quo-clauses-body">
+                    ${clauses.map((c, idx) => quotationClauseRowHtml(c, idx)).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="fin-form-section-card">
+              <div class="fin-form-section-header">
+                <div class="fin-form-section-title"><span>⚙️</span><span>Status &amp; Output Options</span></div>
+              </div>
+              <div class="fin-form-grid-2" style="margin-bottom:1rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Quotation Status</label>
+                  <select id="q-status" class="fin-form-input">
+                    <option value="Draft" ${q.status === 'Draft' ? 'selected' : ''}>Draft</option>
+                    <option value="Issued" ${q.status === 'Issued' || !q.status ? 'selected' : ''}>Issued</option>
+                    <option value="Approved" ${q.status === 'Approved' ? 'selected' : ''}>Approved</option>
+                    <option value="Rejected" ${q.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+                  </select>
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-form-label">Page 3 — Contact Note</label>
+                  <textarea id="q-contact-note" class="fin-form-input" rows="3" style="width:100%; resize:vertical;">${escapeHtml(q.contact_note || '')}</textarea>
+                </div>
+              </div>
+              <div class="fin-auth-badge-card">
+                <label class="fin-auth-checkbox-label">
+                  <input type="checkbox" id="q-inc-stamp" ${q.include_stamp !== false ? 'checked' : ''}>
+                  <span>Include Official Company Stamp</span>
+                </label>
+                <label class="fin-auth-checkbox-label">
+                  <input type="checkbox" id="q-inc-sig" ${q.include_signature !== false ? 'checked' : ''}>
+                  <span>Include Authorized Signature</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="fin-modal-footer" style="padding:1.25rem 0 0 0; display:flex; justify-content:space-between; gap:0.85rem; border-top:1px solid rgba(255,255,255,0.1); background:transparent;">
+              <div style="font-size:0.8rem; color:#94a3b8; align-self:center;">Grand Total: <strong style="color:#10b981; font-size:1rem;" id="q-footer-grand-total">${quotationAed(totals.grandTotal)}</strong></div>
+              <div style="display:flex; gap:0.85rem;">
+                <button type="button" class="fin-btn-quick" onclick="window.finApp.closeModal('modal-quotation-edit')">Cancel</button>
+                <button type="submit" class="fin-btn-quick primary">💾 ${isEdit ? 'Save & Update Quotation' : 'Save & Issue Quotation'}</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>`;
+
+    this.showCustomModal(modalHtml);
+
+    const preview = () => this.updateQuotationTotalsPreview();
+    ['q-adjustment', 'q-vat-rate'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.oninput = preview;
+    });
+    document.querySelectorAll('#quo-items-body .quo-item-qty, #quo-items-body .quo-item-rate').forEach(el => {
+      el.oninput = preview;
+    });
+
+    const form = document.getElementById('form-quotation-edit');
+    if (form) {
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const getVal = (id) => (document.getElementById(id)?.value || '').trim();
+        const getNum = (id, fallback = 0) => {
+          const n = parseFloat(document.getElementById(id)?.value);
+          return Number.isFinite(n) ? n : fallback;
+        };
+
+        const itemRows = Array.from(document.querySelectorAll('#quo-items-body .quo-item-row'));
+        const items = itemRows.map((row, idx) => ({
+          srl: String(idx + 1),
+          description: row.querySelector('.quo-item-desc')?.value.trim() || '',
+          scope: row.querySelector('.quo-item-scope')?.value.trim() || '',
+          location: row.querySelector('.quo-item-location')?.value.trim() || '',
+          unit: row.querySelector('.quo-item-unit')?.value.trim() || 'Sqm',
+          qty: parseFloat(row.querySelector('.quo-item-qty')?.value) || 0,
+          rate: parseFloat(row.querySelector('.quo-item-rate')?.value) || 0
+        })).filter(it => it.description);
+
+        const clauseRows = Array.from(document.querySelectorAll('#quo-clauses-body .quo-clause-row'));
+        const clauses = clauseRows.map((row, idx) => ({
+          no: idx + 1,
+          title: row.querySelector('.quo-clause-title')?.value.trim() || '',
+          body: row.querySelector('.quo-clause-body')?.value.trim() || ''
+        })).filter(c => c.title || c.body);
+
+        const updated = {
+          ...q,
+          id: document.getElementById('q-id')?.value || q.id,
+          quotation_no: getVal('q-number'),
+          ref_no: getVal('q-number'),
+          quote_no: (getVal('q-number').match(/(\d+)\s*$/) || [])[1] || q.quote_no,
+          revision: getNum('q-revision', 0),
+          date: getVal('q-date'),
+          status: getVal('q-status') || 'Issued',
+          client_name: getVal('q-client'),
+          location: getVal('q-location'),
+          project_name: getVal('q-project'),
+          project_short: getVal('q-project-short'),
+          contact_person: getVal('q-contact'),
+          contact_mobile: getVal('q-mobile'),
+          contact_email: getVal('q-email'),
+          letter_intro: getVal('q-letter-intro'),
+          letter_offer_line: getVal('q-letter-offer'),
+          letter_closing: getVal('q-letter-closing'),
+          letter_signoff: getVal('q-letter-signoff'),
+          tender_title: getVal('q-tender-title'),
+          tender_reference_number: getVal('q-tender-ref'),
+          tender_client_name: getVal('q-tender-client'),
+          tender_project_name: getVal('q-tender-project'),
+          tender_location: getVal('q-tender-location'),
+          tender_submission_date: getVal('q-tender-date'),
+          bidder_company_name: getVal('q-bidder-company'),
+          bidder_trade_license: getVal('q-bidder-license'),
+          bidder_vat_number: getVal('q-bidder-vat'),
+          bidder_contact_person: getVal('q-bidder-contact'),
+          bidder_designation: getVal('q-bidder-designation'),
+          bidder_contact_number: getVal('q-bidder-number'),
+          bidder_email: getVal('q-bidder-email'),
+          validity_period: getVal('q-validity'),
+          payment_terms: getVal('q-payment-terms'),
+          declaration: getVal('q-declaration'),
+          signatory_name: getVal('q-signatory-name'),
+          signatory_designation: getVal('q-signatory-designation'),
+          signatory_date: getVal('q-signatory-date'),
+          items,
+          adjustment: getNum('q-adjustment', 0),
+          vat_rate: getNum('q-vat-rate', 5),
+          contact_note: getVal('q-contact-note'),
+          contract_clauses: clauses,
+          include_stamp: Boolean(document.getElementById('q-inc-stamp')?.checked),
+          include_signature: Boolean(document.getElementById('q-inc-sig')?.checked),
+          updated_at: new Date().toISOString()
+        };
+
+        const computed = quotationTotals(updated);
+        updated.items_total = computed.itemsTotal;
+        updated.taxable_subtotal = computed.taxable;
+        updated.vat_amount = computed.vatAmount;
+        updated.grand_total = computed.grandTotal;
+        updated.total_bid_price = computed.grandTotal;
+
+        if (!Array.isArray(this.db.quotations)) this.db.quotations = [];
+        const idx = this.db.quotations.findIndex(item => item.id === updated.id);
+        if (idx >= 0) this.db.quotations[idx] = { ...this.db.quotations[idx], ...updated };
+        else this.db.quotations.unshift(updated);
+
+        try { localStorage.setItem('rayan_fin_db_cache', JSON.stringify(this.db)); } catch (err) { }
+
+        this.closeModal('modal-quotation-edit');
+        this.renderActiveTab();
+        this.showNotification(`Quotation ${updated.quotation_no} saved successfully.`, 'success');
+        await this.syncApi('save_quotation', { quotation: updated });
+      };
+    }
+  };
+
+  proto.addQuotationItemRow = function () {
+    const tbody = document.getElementById('quo-items-body');
+    if (!tbody) return;
+    const count = tbody.querySelectorAll('.quo-item-row').length;
+    const wrapper = document.createElement('tbody');
+    wrapper.innerHTML = quotationItemRowHtml({ unit: 'Sqm', qty: 1, rate: 0 }, count).trim();
+    const row = wrapper.firstElementChild;
+    if (row) {
+      tbody.appendChild(row);
+      row.querySelectorAll('.quo-item-qty, .quo-item-rate').forEach(el => {
+        el.oninput = () => this.updateQuotationTotalsPreview();
+      });
+    }
+    this.updateQuotationTotalsPreview();
+  };
+
+  proto.removeQuotationItemRow = function (btn) {
+    const row = btn?.closest?.('.quo-item-row');
+    if (row) row.remove();
+    this.updateQuotationTotalsPreview();
+  };
+
+  proto.addQuotationClauseRow = function () {
+    const tbody = document.getElementById('quo-clauses-body');
+    if (!tbody) return;
+    const count = tbody.querySelectorAll('.quo-clause-row').length;
+    const wrapper = document.createElement('tbody');
+    wrapper.innerHTML = quotationClauseRowHtml({ title: '', body: '' }, count).trim();
+    const row = wrapper.firstElementChild;
+    if (row) tbody.appendChild(row);
+  };
+
+  proto.removeQuotationClauseRow = function (btn) {
+    const row = btn?.closest?.('.quo-clause-row');
+    if (row) row.remove();
+    const tbody = document.getElementById('quo-clauses-body');
+    if (tbody) {
+      tbody.querySelectorAll('.quo-clause-row').forEach((r, idx) => {
+        const no = r.querySelector('.quo-clause-no');
+        if (no) no.textContent = idx + 1;
+      });
+    }
+  };
+
+  proto.updateQuotationTotalsPreview = function () {
+    const rows = Array.from(document.querySelectorAll('#quo-items-body .quo-item-row'));
+    let itemsTotal = 0;
+    rows.forEach(row => {
+      const qty = parseFloat(row.querySelector('.quo-item-qty')?.value) || 0;
+      const rate = parseFloat(row.querySelector('.quo-item-rate')?.value) || 0;
+      const lineTotal = quotationRound(qty * rate);
+      itemsTotal += lineTotal;
+      const span = row.querySelector('.quo-item-total');
+      if (span) span.textContent = quotationAed(lineTotal);
+    });
+    itemsTotal = quotationRound(itemsTotal);
+    const adjustment = quotationRound(parseFloat(document.getElementById('q-adjustment')?.value) || 0);
+    const vatRate = parseFloat(document.getElementById('q-vat-rate')?.value) || 0;
+    const taxable = quotationRound(itemsTotal + adjustment);
+    const vatAmount = quotationRound(taxable * vatRate / 100);
+    const grandTotal = quotationRound(taxable + vatAmount);
+
+    const setText = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    };
+    setText('q-items-total', quotationAed(itemsTotal));
+    setText('q-subtotal', quotationAed(taxable));
+    setText('q-vat-amount', quotationAed(vatAmount));
+    setText('q-vat-label', String(vatRate));
+    setText('q-grand-total', quotationAed(grandTotal));
+    setText('q-footer-grand-total', quotationAed(grandTotal));
+  };
+
+  proto.deleteQuotation = async function (quotationId) {
+    const q = (this.db?.quotations || []).find(item => item.id === quotationId || quotationReference(item) === quotationId);
+    if (!q) return;
+    if (!confirm(`Delete quotation ${quotationReference(q)} for ${q.client_name || 'this client'}?\n\nThis action cannot be undone.`)) return;
+    this.db.quotations = (this.db.quotations || []).filter(item => item.id !== q.id);
+    try { localStorage.setItem('rayan_fin_db_cache', JSON.stringify(this.db)); } catch (err) { }
+    this.renderActiveTab();
+    this.showNotification(`Quotation ${quotationReference(q)} deleted.`, 'success');
+    await this.syncApi('delete_quotation', { id: q.id, quotation_no: quotationReference(q) });
+  };
+
+  proto.duplicateQuotation = async function (quotationId) {
+    const source = (this.db?.quotations || []).find(item => item.id === quotationId || quotationReference(item) === quotationId);
+    if (!source) return;
+    const nextNo = getNextQuotationNumber(this.db.quotations);
+    const today = new Date().toISOString().slice(0, 10);
+    const copy = JSON.parse(JSON.stringify(source));
+    copy.id = `quo-${Date.now()}`;
+    copy.quotation_no = `${QUOTATION_PREFIX}${nextNo}`;
+    copy.quote_no = String(nextNo);
+    copy.ref_no = copy.quotation_no;
+    copy.date = today;
+    copy.signatory_date = today;
+    copy.tender_submission_date = today;
+    copy.status = 'Draft';
+    copy.revision = 0;
+    copy.created_at = new Date().toISOString();
+    copy.updated_at = new Date().toISOString();
+    this.db.quotations.unshift(copy);
+    try { localStorage.setItem('rayan_fin_db_cache', JSON.stringify(this.db)); } catch (err) { }
+    this.renderActiveTab();
+    this.showNotification(`Quotation copied as ${copy.quotation_no}.`, 'success');
+    await this.syncApi('save_quotation', { quotation: copy });
+  };
+
+  proto.exportQuotationsCSV = function () {
+    const quotations = this.db?.quotations || [];
+    if (!quotations.length) {
+      this.showNotification('No quotations available to export.', 'warning');
+      return;
+    }
+    const headers = ['Quotation Ref', 'Revision', 'Date', 'Client', 'Location', 'Project', 'Contact', 'Mobile', 'Email', 'Sub Total', 'VAT', 'Grand Total', 'Status'];
+    const rows = quotations.map(q => {
+      const t = quotationTotals(q);
+      return [
+        `'${quotationReference(q)}`,
+        `${q.revision ?? 0}`,
+        `'${q.date || ''}`,
+        `"${(q.client_name || '').replace(/"/g, '""')}"`,
+        `"${(q.location || '').replace(/"/g, '""')}"`,
+        `"${(q.project_name || '').replace(/"/g, '""')}"`,
+        `"${(q.contact_person || '').replace(/"/g, '""')}"`,
+        `'${q.contact_mobile || ''}`,
+        `"${(q.contact_email || '').replace(/"/g, '""')}"`,
+        `${t.taxable.toFixed(2)}`,
+        `${t.vatAmount.toFixed(2)}`,
+        `${t.grandTotal.toFixed(2)}`,
+        `"${q.status || 'Issued'}"`
+      ];
+    });
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
+    triggerCSVDownload(this, `Commercial_Proposals_${new Date().toISOString().split('T')[0]}.csv`, csvContent);
+    this.showNotification('Commercial Proposals exported to CSV successfully.', 'success');
+  };
+
+  // --------------------------------------------------------------------------
+  // 5A. PRINT / PDF — EXACT 4-PAGE COMMERCIAL PROPOSAL FORMAT
+  // --------------------------------------------------------------------------
+  const buildQuotationPage1 = (q) => {
+    const totals = quotationTotals(q);
+    return `
+      <div class="fin-document-paper fin-quotation-paper fin-doc-page-1">
+        <div class="quote-cover">
+          <img src="/assets/docs/quotation-cover.png" alt="Rayan Group — Building Your Vision">
+        </div>
+        <div class="quote-page-body quote-page-1-body">
+          <img class="quote-watermark" src="/assets/docs/rayan-watermark.png" alt="">
+          <div class="quote-main-title">COMMERCIAL PROPOSAL</div>
+          <table class="quote-ref-table">
+            <colgroup>
+              <col style="width:16%;"><col style="width:27%;"><col style="width:24%;"><col style="width:33%;">
+            </colgroup>
+            <tbody>
+              <tr><th>Client:</th><td colspan="3" class="quote-strong">${escapeHtml(q.client_name || '')}</td></tr>
+              <tr><th>Location:</th><td colspan="3">${escapeHtml(q.location || '')}</td></tr>
+              <tr><th>Project:</th><td colspan="3" class="quote-strong">${escapeHtml(q.project_name || '')}</td></tr>
+              <tr>
+                <th>Contact:</th>
+                <td>${escapeHtml(q.contact_person || '')}</td>
+                <td>Mobile No. ${escapeHtml(q.contact_mobile || '')}</td>
+                <td>${escapeHtml(q.contact_email || '')}</td>
+              </tr>
+              <tr><th>Quotation:</th><td colspan="3" class="quote-strong">Ref# ${escapeHtml(quotationReference(q))}</td></tr>
+              <tr><th>Date:</th><td colspan="3">${escapeHtml(quotationDate(q.date))}</td></tr>
+              <tr><th>Rev.:</th><td colspan="3">${escapeHtml(q.revision ?? 0)}</td></tr>
+            </tbody>
+          </table>
+
+          <div class="quote-letter">
+            <p>Dear Valued Client,</p>
+            <p>${escapeHtml(q.letter_intro || '')} <strong>Project: ${escapeHtml(q.project_short || '')}, ${escapeHtml(q.location || '')}.</strong></p>
+            <p>${escapeHtml(q.letter_offer_line || '')}</p>
+            <p class="quote-offer-total">Commercial proposal for ${quotationAed(totals.grandTotal)}</p>
+            <p>${escapeHtml(q.letter_closing || '')}</p>
+            <p class="quote-signoff">${escapeHtml(q.letter_signoff || 'Sincerely,')}</p>
+          </div>
+
+          <div class="quote-page1-signature">
+            <div class="quote-page1-sign-left">
+              ${q.include_signature !== false ? `<img src="/assets/docs/rayan-signature-official.png" alt="Authorised Signature" class="quote-signature-img">` : '<div class="quote-signature-space"></div>'}
+              <div class="quote-page1-name">${escapeHtml(q.signatory_name || 'Arshad Alam Shaikh')}</div>
+              <div class="quote-page1-title">${escapeHtml(q.signatory_designation || 'Chief Executive Officer')}</div>
+            </div>
+            ${q.include_stamp !== false ? `<img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp" class="quote-stamp-img">` : ''}
+          </div>
+        </div>
+        ${quotationFooterHtml()}
+      </div>`;
+  };
+
+  const buildQuotationPage2 = (q) => {
+    const totals = quotationTotals(q);
+    const kv = (label, value, strong = false) => `
+      <tr>
+        <th>${escapeHtml(label)}</th>
+        <td${strong ? ' class="quote-strong"' : ''}>${value}</td>
+      </tr>`;
+    const multi = (value) => `<span class="quote-pre">${escapeHtml(value || '')}</span>`;
+    return `
+      <div class="fin-document-paper fin-quotation-paper fin-doc-page-2">
+        <div class="quote-page-inner">
+          ${quotationTopbarHtml(q)}
+          <div class="quote-page2-content">
+            <div class="quote-section-heading">1. Tender Details</div>
+            <table class="quote-kv-table">
+              <tbody>
+                ${kv('Tender Title', escapeHtml(q.tender_title || '-'))}
+                ${kv('Tender Reference Number', escapeHtml(q.tender_reference_number || '-'))}
+                ${kv('Client/Employer Name', escapeHtml(q.tender_client_name || q.client_name || ''), true)}
+                ${kv('Project Name', escapeHtml(q.tender_project_name || q.project_short || ''), true)}
+                ${kv('Location', escapeHtml(q.tender_location || q.location || ''))}
+                ${kv('Tender Submission Date', escapeHtml(quotationDateShort(q.tender_submission_date || q.date)))}
+              </tbody>
+            </table>
+
+            <div class="quote-section-heading">2. Bidder Details</div>
+            <table class="quote-kv-table">
+              <tbody>
+                ${kv('Company Name', escapeHtml(q.bidder_company_name || ''))}
+                ${kv('Trade License No.', escapeHtml(q.bidder_trade_license || ''))}
+                ${kv('VAT Registration No.', escapeHtml(q.bidder_vat_number || ''))}
+                ${kv('Contact Person', escapeHtml(q.bidder_contact_person || ''))}
+                ${kv('Designation', escapeHtml(q.bidder_designation || ''))}
+                ${kv('Contact Number', escapeHtml(q.bidder_contact_number || ''))}
+                ${kv('Email Address', `<span class="quote-email">${escapeHtml(q.bidder_email || '')}</span>`)}
+              </tbody>
+            </table>
+
+            <div class="quote-section-heading">3. Tender Submission Summary</div>
+            <table class="quote-kv-table">
+              <tbody>
+                ${kv('Total Bid Price (AED)', quotationAed(totals.grandTotal), true)}
+                ${kv('Tender Validity Period', escapeHtml(q.validity_period || ''))}
+                ${kv('Payment Terms Proposed', multi(q.payment_terms))}
+              </tbody>
+            </table>
+
+            <div class="quote-section-heading">4. Declaration</div>
+            <div class="quote-declaration">${escapeHtml(q.declaration || '')}</div>
+
+            <div class="quote-section-heading">5. Authorized Signature</div>
+            <table class="quote-auth-table">
+              <tbody>
+                <tr><th>Authorized Signatory</th><td>${escapeHtml(q.signatory_name || '')}</td></tr>
+                <tr><th>Designation</th><td>${escapeHtml(q.signatory_designation || '')}</td></tr>
+                <tr>
+                  <th>Signature</th>
+                  <td class="quote-auth-sign-cell">
+                    ${q.include_signature !== false ? `<img src="/assets/docs/rayan-signature-official.png" alt="Authorised Signature" class="quote-auth-sign-img">` : '<span class="quote-auth-line">&nbsp;</span>'}
+                    ${q.include_stamp !== false ? `<img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp" class="quote-auth-stamp-img">` : ''}
+                  </td>
+                </tr>
+                <tr><th>Date</th><td>${escapeHtml(quotationDate(q.signatory_date || q.date))}</td></tr>
+                <tr><th>Company Stamp</th><td class="quote-auth-stamp-note">${q.include_stamp !== false ? 'Official round company stamp affixed' : ''}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        ${quotationFooterHtml()}
+      </div>`;
+  };
+
+  const buildQuotationPage3 = (q) => {
+    const totals = quotationTotals(q);
+    const items = Array.isArray(q.items) && q.items.length ? q.items : [{ description: 'As per approved scope of works', unit: 'LS', qty: 1, rate: totals.itemsTotal }];
+    return `
+      <div class="fin-document-paper fin-quotation-paper fin-doc-page-3">
+        <div class="quote-page-inner">
+          ${quotationTopbarHtml(q)}
+          <div class="quote-page3-content">
+            <table class="quote-price-table">
+              <colgroup>
+                <col style="width:6%;"><col style="width:56%;"><col style="width:9%;"><col style="width:9%;"><col style="width:9%;"><col style="width:11%;">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>S.<br>No.</th>
+                  <th>Description</th>
+                  <th>Uom</th>
+                  <th>Qty</th>
+                  <th>Price</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="quote-project-row">
+                  <td>a</td>
+                  <td colspan="5">${escapeHtml(q.project_name || '')}</td>
+                </tr>
+                ${items.map((it, idx) => `
+                  <tr class="quote-item-row">
+                    <td class="quote-pt-center">${escapeHtml(it.srl || idx + 1)}</td>
+                    <td class="quote-pt-desc">
+                      <div class="quote-pt-title">${escapeHtml(it.description || '')}</div>
+                      ${it.scope ? `<div class="quote-pt-scope">Scope: ${escapeHtml(it.scope)}</div>` : ''}
+                      ${it.location ? `<div class="quote-pt-location">Location: ${escapeHtml(it.location)}</div>` : ''}
+                    </td>
+                    <td class="quote-pt-center">${escapeHtml(it.unit || '')}</td>
+                    <td class="quote-pt-center">${escapeHtml(it.qty ?? '')}</td>
+                    <td class="quote-pt-center quote-pt-bold">${escapeHtml(it.rate ?? '')}</td>
+                    <td class="quote-pt-right quote-pt-bold">${quotationAed(quotationRowTotal(it))}</td>
+                  </tr>`).join('')}
+              </tbody>
+              <tbody>
+                <tr class="quote-total-row">
+                  <td colspan="3" rowspan="4" class="quote-price-contact">
+                    <img class="quote-contact-watermark" src="/assets/docs/rayan-watermark.png" alt="">
+                    <div class="quote-contact-text">${escapeHtml(q.contact_note || '').replace(/\n/g, '<br>')}</div>
+                  </td>
+                  <td class="quote-total-label">Adjustment</td>
+                  <td colspan="2" class="quote-total-value">${quotationAed(totals.adjustment)}</td>
+                </tr>
+                <tr class="quote-total-row">
+                  <td class="quote-total-label">Sub Total</td>
+                  <td colspan="2" class="quote-total-value">${quotationAed(totals.taxable)}</td>
+                </tr>
+                <tr class="quote-total-row">
+                  <td class="quote-total-label">Vat ${escapeHtml(totals.vatRate)}%</td>
+                  <td colspan="2" class="quote-total-value">${quotationAed(totals.vatAmount)}</td>
+                </tr>
+                <tr class="quote-grand-row">
+                  <td class="quote-grand-label">Grand Total</td>
+                  <td colspan="2" class="quote-grand-value">${quotationAed(totals.grandTotal)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          ${q.include_stamp !== false ? `<div class="quote-page3-stamp"><img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp"></div>` : ''}
+        </div>
+        ${quotationFooterHtml()}
+      </div>`;
+  };
+
+  const buildQuotationPage4 = (q) => {
+    const clauses = Array.isArray(q.contract_clauses) && q.contract_clauses.length ? q.contract_clauses : DEFAULT_CONTRACT_CLAUSES;
+    return `
+      <div class="fin-document-paper fin-quotation-paper fin-doc-page-4">
+        <div class="quote-page-inner">
+          ${quotationTopbarHtml(q)}
+          <div class="quote-page4-content">
+            <div class="quote-clauses-heading">Contract clauses</div>
+            <div class="quote-clauses-columns">
+              ${clauses.map((clause, idx) => `
+                <div class="quote-clause-block">
+                  <div class="quote-clause-title">${escapeHtml(clause.no || idx + 1)}. ${escapeHtml(clause.title || '')}</div>
+                  <div class="quote-clause-text">${escapeHtml(clause.body || '').replace(/\n/g, '<br>')}</div>
+                </div>`).join('')}
+            </div>
+            <div class="quote-clauses-footer">
+              <div class="quote-company-footer-name">${escapeHtml(q.company_footer_name || 'RAYAN GROUP')}</div>
+              <div class="quote-company-footer-tagline">${escapeHtml(q.company_footer_tagline || 'ENEGINEERING | ENERGY | CONSTRUCTION')}</div>
+              <div class="quote-clauses-sign-row">
+                ${q.include_signature !== false ? `<img src="/assets/docs/rayan-signature-official.png" alt="Authorised Signature" class="quote-signature-img quote-clauses-signature">` : ''}
+                ${q.include_stamp !== false ? `<img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp" class="quote-stamp-img quote-clauses-stamp">` : ''}
+              </div>
+              <div class="quote-page1-name">${escapeHtml(q.signatory_name || 'Arshad Alam Shaikh')}</div>
+              <div class="quote-page1-title">${escapeHtml(q.signatory_designation || 'Chief Executive Officer')}</div>
+            </div>
+          </div>
+        </div>
+        ${quotationFooterHtml()}
+      </div>`;
+  };
+
+  proto.openQuotationPrintModal = function (quotationId) {
+    let q = (this.db?.quotations || []).find(item => item.id === quotationId || quotationReference(item) === quotationId);
+    if (!q) q = (this.db?.quotations || [])[0];
+    if (!q) {
+      this.showNotification('No quotation available to print. Create a quotation first.', 'warning');
+      return;
+    }
+    const docNo = quotationReference(q);
+    const modalHtml = `
+      <div class="fin-doc-modal-backdrop" id="fin-doc-print-modal" data-doc-no="${escapeHtml(docNo)}" data-doc-type="Commercial Proposal">
+        <div class="fin-doc-toolbar" style="height:auto; min-height:56px; flex-wrap:wrap; padding:0.6rem 1rem; gap:0.65rem;">
+          <div class="fin-doc-toolbar-left" style="flex-wrap:wrap; gap:0.55rem;">
+            <div class="fin-doc-title-badge" style="white-space:nowrap;">
+              <span>🧾</span>
+              <span>Quotation — ${escapeHtml(docNo)}</span>
+            </div>
+            <div class="fin-doc-type-pills">
+              <button type="button" class="fin-doc-pill-btn active" onclick="window.finApp.openQuotationPrintModal('${escapeHtml(q.id)}')">Quotation</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openInvoicePrintModal()">Tax Invoice</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openPOPrintModal()">Purchase Order</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openCustomLetterPrintModal()">Official Letter</button>
+            </div>
+          </div>
+          <div class="fin-doc-toolbar-right" style="flex-wrap:wrap; gap:0.5rem;">
+            <button type="button" class="fin-btn-print-action fin-btn-toggle-stamp" id="btn-toggle-stamp-sign" onclick="window.finApp.toggleDocStampSign()" title="Toggle Stamp &amp; Signature On / Off">
+              <span>🔲</span> Stamp &amp; Sign
+            </button>
+            <button type="button" class="fin-btn-print-action fin-btn-print-primary" onclick="window.finApp.printDocument()">🖨️ Print / PDF</button>
+            <button type="button" class="fin-btn-print-action fin-btn-print-ghost" onclick="window.finApp.downloadQuotationDocument('${escapeHtml(q.id)}')">📥 Download</button>
+            <button type="button" class="fin-btn-print-action fin-btn-print-ghost" onclick="window.finApp.closeDocPrintModal(); window.finApp.openQuotationModal('${escapeHtml(q.id)}')" style="color:#f59e0b; border-color:rgba(245,158,11,0.4);">✏️ Edit</button>
+            <button type="button" class="fin-btn-print-action fin-btn-print-ghost" onclick="window.finApp.closeDocPrintModal()">✕ Close</button>
+          </div>
+        </div>
+        <div class="fin-doc-viewport">
+          ${buildQuotationPage1(q)}
+          ${buildQuotationPage2(q)}
+          ${buildQuotationPage3(q)}
+          ${buildQuotationPage4(q)}
+        </div>
+      </div>`;
+
+    this.getModalContainer().innerHTML = modalHtml;
+    document.body.classList.add('fin-doc-open');
+    if (this.setActiveDocumentTitle) this.setActiveDocumentTitle(docNo, 'Commercial Proposal', q.client_name);
+  };
+
+  proto.downloadQuotationDocument = function (quotationId) {
+    const q = (this.db?.quotations || []).find(item => item.id === quotationId || quotationReference(item) === quotationId);
+    if (!q) return;
+    const pages = Array.from(document.querySelectorAll('#fin-doc-print-modal .fin-quotation-paper'));
+    if (!pages.length) return;
+
+    // Capture only the quotation-specific stylesheet rules so the downloaded HTML
+    // is fully self-contained without inheriting unrelated portal/print overrides.
+    let collectedCss = '';
+    const collectRule = (rule) => {
+      try {
+        if (rule.cssRules && rule.media) {
+          const inner = Array.from(rule.cssRules).map(collectRule).filter(Boolean).join('\n');
+          return inner ? `@media ${rule.media.mediaText} {\n${inner}\n}` : '';
+        }
+        if (rule.cssRules && rule.conditionText) {
+          const inner = Array.from(rule.cssRules).map(collectRule).filter(Boolean).join('\n');
+          return inner ? `@supports ${rule.conditionText} {\n${inner}\n}` : '';
+        }
+        const selector = rule.selectorText || '';
+        if (selector.includes('.fin-quotation-paper') || selector.includes('.quote-')) {
+          return rule.cssText;
+        }
+      } catch (err) { }
+      return '';
+    };
+    try {
+      Array.from(document.styleSheets || []).forEach(sheet => {
+        try {
+          const rules = sheet.cssRules;
+          if (rules && rules.length) {
+            collectedCss += Array.from(rules).map(collectRule).filter(Boolean).join('\n') + '\n';
+          }
+        } catch (err) { /* cross-origin stylesheet (e.g. Google Fonts) — skip */ }
+      });
+    } catch (err) { }
+
+    const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
+    const paperHtml = pages.map(p => p.outerHTML.replace(/src="\/assets\//g, `src="${origin}/assets/`)).join('\n');
+    const fullDoc = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>${escapeHtml(this.sanitizeFilename ? this.sanitizeFilename(quotationReference(q)) : quotationReference(q))} - Commercial Proposal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+${collectedCss}
+    * { box-sizing: border-box; }
+    body { background: #e2e8f0; padding: 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 1.5rem; margin: 0; font-family: Arial, Helvetica, sans-serif; }
+    .fin-quotation-paper { position: relative; display: flex; flex-direction: column; width: 210mm; min-height: 285mm; background: #fff; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.12); }
+    @media print {
+      @page { size: A4 portrait; margin: 3mm 5mm; }
+      body { background: #fff; padding: 0; gap: 0; display: block; }
+      .fin-quotation-paper { box-shadow: none; width: 100%; height: 285mm; min-height: 285mm; page-break-after: always; break-after: page; }
+      .fin-quotation-paper:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  ${paperHtml}
+</body>
+</html>`;
+    const cleanDocNo = this.sanitizeFilename ? this.sanitizeFilename(quotationReference(q)) : quotationReference(q).replace(/[/\\?%*:|"<>]/g, '-');
+    this.downloadFile(`${cleanDocNo} - Commercial Proposal.html`, fullDoc, 'text/html');
+    this.showNotification(`Downloaded ${quotationReference(q)} Commercial Proposal.`, 'success');
+  };
+
 }

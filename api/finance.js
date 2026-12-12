@@ -1059,6 +1059,40 @@ export default async function handler(req, res) {
       return;
     }
 
+    // 22. COMMERCIAL PROPOSALS / QUOTATIONS
+    if (postAction === 'save_quotation') {
+      const quotation = body.quotation || {};
+      if (!quotation || (!quotation.quotation_no && !quotation.id)) {
+        res.status(400).json({ error: 'Missing quotation data' });
+        return;
+      }
+      if (!quotation.id) quotation.id = 'quo-' + Date.now().toString(36);
+      if (!Array.isArray(db.quotations)) db.quotations = [];
+      const idx = db.quotations.findIndex(item => item.id === quotation.id || (quotation.quotation_no && item.quotation_no === quotation.quotation_no));
+      if (idx >= 0) {
+        db.quotations[idx] = { ...db.quotations[idx], ...quotation };
+      } else {
+        db.quotations.unshift(quotation);
+      }
+      addAuditLog(body.user_name, body.user_role, body.user_email, 'SAVE_QUOTATION', 'Quotation', quotation.quotation_no || quotation.id, `Saved quotation ${quotation.quotation_no || quotation.id} for ${quotation.client_name || 'client'}.`);
+      writeDb(db);
+      res.status(200).json({ success: true, quotation, data: db });
+      return;
+    }
+
+    if (postAction === 'delete_quotation') {
+      const targetId = body.id || body.quotation_no || '';
+      if (!targetId) {
+        res.status(400).json({ error: 'Missing quotation id' });
+        return;
+      }
+      db.quotations = (db.quotations || []).filter(item => item.id !== targetId && item.quotation_no !== targetId && item.ref_no !== targetId);
+      addAuditLog(body.user_name, body.user_role, body.user_email, 'DELETE_QUOTATION', 'Quotation', targetId, `Deleted quotation ${targetId}.`);
+      writeDb(db);
+      res.status(200).json({ success: true, data: db });
+      return;
+    }
+
     // 23. RESET DEMO DATA
     if (postAction === 'reset_demo_data') {
       // Re-read or restore defaults

@@ -12420,6 +12420,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             break;
 
+        case 'save_quotation':
+            $quotation = $body['quotation'] ?? [];
+            if (!empty($quotation)) {
+                if (empty($quotation['id'])) {
+                    $quotation['id'] = 'quo-' . round(microtime(true) * 1000);
+                }
+                if (!isset($db['quotations']) || !is_array($db['quotations'])) {
+                    $db['quotations'] = [];
+                }
+                $found = false;
+                foreach ($db['quotations'] as &$existing) {
+                    if (($existing['id'] ?? '') === $quotation['id'] || (!empty($quotation['quotation_no']) && strcasecmp($existing['quotation_no'] ?? '', $quotation['quotation_no']) === 0)) {
+                        $existing = array_merge($existing, $quotation);
+                        $found = true;
+                        break;
+                    }
+                }
+                unset($existing);
+                if (!$found) {
+                    array_unshift($db['quotations'], $quotation);
+                }
+                $addAuditLog('save', 'quotation', $quotation['quotation_no'] ?? $quotation['id'], 'Saved commercial proposal ' . ($quotation['quotation_no'] ?? '') . ' for ' . ($quotation['client_name'] ?? ''));
+            }
+            break;
+
+        case 'delete_quotation':
+            $targetId = $body['id'] ?? ($body['quotation_no'] ?? '');
+            if (!empty($targetId) && !empty($db['quotations'])) {
+                $db['quotations'] = array_values(array_filter($db['quotations'], function($q) use ($targetId) {
+                    return ($q['id'] ?? '') !== $targetId && ($q['quotation_no'] ?? '') !== $targetId && ($q['ref_no'] ?? '') !== $targetId;
+                }));
+                $addAuditLog('delete', 'quotation', $targetId, 'Deleted commercial proposal ' . $targetId);
+            }
+            break;
+
         case 'save_employment_certificate':
             $cert = $body['certificate'] ?? [];
             if (!empty($cert)) {

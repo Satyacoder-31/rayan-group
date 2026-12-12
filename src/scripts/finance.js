@@ -1,6 +1,7 @@
 import defaultSeedData from '../../data/finance-data.json';
 import { registerDocumentModules } from './finance-documents.js';
 import { registerPayrollModules } from './finance-payroll.js';
+import { buildQuotationSeed } from './quotation-seed.js';
 import QRCode from 'qrcode';
 
 // Universal HTML Escape helper accessible across all print & document renderers
@@ -409,7 +410,7 @@ class FinanceApp {
       'bank_accounts', 'cash_in_hand', 'cheques', 'loan_accounts',
       'bank_transfers', 'cash_vouchers', 'loan_transactions',
       'work_completion_certificates', 'delivery_notes', 'undertaking_letters', 'custom_letters',
-      'employment_certificates', 'letters_of_assignment',
+      'employment_certificates', 'letters_of_assignment', 'quotations',
       'employees', 'payroll'
     ];
 
@@ -470,6 +471,10 @@ class FinanceApp {
       }
       if (colKey === 'letters_of_assignment') {
         if (item.ref_no || item.loa_no) return `loa-${(item.ref_no || item.loa_no).trim().toLowerCase()}`;
+        return item.id;
+      }
+      if (colKey === 'quotations') {
+        if (item.quotation_no || item.ref_no) return `quo-${(item.quotation_no || item.ref_no).trim().toLowerCase()}`;
         return item.id;
       }
       if (colKey === 'payroll') {
@@ -791,6 +796,13 @@ class FinanceApp {
     }
     if (Array.isArray(merged.letters_of_assignment)) {
       merged.letters_of_assignment = merged.letters_of_assignment.filter(l => l && l.employee_id !== 'emp-rg11047' && !(l.employee_name && l.employee_name.toLowerCase().includes('ashraf')));
+    }
+
+    // Seed the first Commercial Proposal (RFQ-REC-RG-45038) only when the quotation
+    // register has never existed. An explicitly empty array (after deleting all rows)
+    // is preserved and will not be re-seeded.
+    if (sourceData.quotations === undefined && (!Array.isArray(merged.quotations) || merged.quotations.length === 0)) {
+      merged.quotations = [buildQuotationSeed()];
     }
 
     return merged;
@@ -2620,7 +2632,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v203';
+    const CURRENT_DB_VERSION = 'v2026_clean_v204';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -5179,7 +5191,7 @@ class FinanceApp {
               </div>
 
               <!-- Accordion: Sales & Income -->
-              <div class="fin-accordion-group ${['invoices', 'customer_pos', 'payment_in', 'payments', 'customers', 'credit_notes'].includes(this.activeTab) ? 'open' : ''}" id="fin-grp-sales">
+              <div class="fin-accordion-group ${['invoices', 'customer_pos', 'quotations', 'payment_in', 'payments', 'customers', 'credit_notes'].includes(this.activeTab) ? 'open' : ''}" id="fin-grp-sales">
                 <div class="fin-accordion-header" data-toggle="fin-grp-sales">
                   <div class="fin-grp-title-wrap">
                     <svg class="fin-grp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -5206,6 +5218,10 @@ class FinanceApp {
                   <div class="fin-nav-subitem ${this.activeTab === 'customer_pos' ? 'active' : ''}" data-tab="customer_pos">
                     <span class="fin-subitem-text">Purchase Orders (Client LPO)</span>
                     <button type="button" class="fin-subitem-plus" title="Record Client LPO" data-action="new-customer-po">+</button>
+                  </div>
+                  <div class="fin-nav-subitem ${this.activeTab === 'quotations' ? 'active' : ''}" data-tab="quotations">
+                    <span class="fin-subitem-text">Quotations / Proposals</span>
+                    <button type="button" class="fin-subitem-plus" title="Create Commercial Proposal" data-action="new-quotation">+</button>
                   </div>
                   <div class="fin-nav-subitem ${this.activeTab === 'customers' ? 'active' : ''}" data-tab="customers">
                     <span class="fin-subitem-text">Customers &amp; Clients</span>
@@ -5729,6 +5745,9 @@ class FinanceApp {
           case 'new-vendor':
             this.openCreateVendorModal();
             break;
+          case 'new-quotation':
+            this.openQuotationModal();
+            break;
           case 'new-invoice':
             this.openCreateInvoiceModal();
             break;
@@ -5888,6 +5907,7 @@ class FinanceApp {
         dashboard: 'Executive Dashboard',
         invoices: 'Sales & Tax Invoices',
         customer_pos: 'Client Purchase Orders (Customer LPOs)',
+        quotations: 'Commercial Proposals & Quotations',
         payment_in: 'Payment-In (Customer Receipts)',
         payments: 'Payments & Receipts',
         customers: 'Customers & Clients',
@@ -5935,6 +5955,9 @@ class FinanceApp {
         break;
       case 'customer_pos':
         this.renderCustomerPOTab(root);
+        break;
+      case 'quotations':
+        this.renderQuotationsTab(root);
         break;
       case 'payment_in':
         this.renderPaymentInTab(root);
