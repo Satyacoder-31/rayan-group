@@ -6045,6 +6045,82 @@ body.fin-doc-open .fin-app-wrapper {
   min-height: 0;
 }
 
+/* Quotation line-item editor helpers */
+.quo-item-catalog {
+  color: #cbd5e1 !important;
+  background: rgba(15, 23, 42, 0.75) !important;
+}
+.quo-item-unit {
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+  font-size: 0.7rem !important;
+}
+.quo-item-catalog option,
+.quo-item-catalog optgroup {
+  background: #0d1527;
+  color: #e2e8f0;
+}
+.quo-dim-wrap {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.quo-dim-wrap .fin-form-input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 3px;
+  text-align: right;
+  font-size: 0.76rem;
+}
+.quo-dim-wrap .fin-form-input::-webkit-inner-spin-button,
+.quo-dim-wrap .fin-form-input::-webkit-outer-spin-button,
+#table-quotation-items .quo-item-qty::-webkit-inner-spin-button,
+#table-quotation-items .quo-item-qty::-webkit-outer-spin-button,
+#table-quotation-items .quo-item-rate::-webkit-inner-spin-button,
+#table-quotation-items .quo-item-rate::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+#table-quotation-items .quo-item-qty,
+#table-quotation-items .quo-item-rate {
+  -moz-appearance: textfield;
+  padding-left: 3px !important;
+  padding-right: 3px !important;
+  font-size: 0.72rem !important;
+}
+.quo-item-total {
+  white-space: nowrap;
+}
+.quo-dim-x {
+  color: #64748b;
+  font-weight: 800;
+  font-size: 0.72rem;
+  flex: 0 0 auto;
+}
+.quo-dim-caption {
+  font-size: 0.6rem;
+  color: #64748b;
+  text-align: center;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.quo-qty-auto {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  color: #34d399 !important;
+  font-weight: 800 !important;
+}
+.quo-auto-badge {
+  display: none;
+  font-size: 0.58rem;
+  color: #34d399;
+  font-weight: 800;
+  text-align: center;
+  margin-top: 2px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 .fin-quotation-paper .quote-price-table {
   width: 100%;
   border-collapse: collapse;
@@ -6112,6 +6188,14 @@ body.fin-doc-open .fin-app-wrapper {
   line-height: 1.3;
   color: #2f855a;
   margin-top: 0.35mm;
+}
+
+.fin-quotation-paper .quote-pt-size {
+  font-size: 7.4pt;
+  line-height: 1.3;
+  color: #0f766e;
+  font-weight: 700;
+  margin-top: 0.4mm;
 }
 
 .fin-quotation-paper .quote-price-contact {

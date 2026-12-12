@@ -191,37 +191,53 @@ export function buildQuotationSeed() {
     items: [
       {
         srl: '1',
+        catalog_name: '600 × 600 mm Aluminium Ceiling Tiles with GI T-Channel',
         description: 'Supply and installation of 600 × 600 mm aluminium ceiling tiles, including complete GI T-channel.',
         scope: 'Supply and installation, including necessary accessories.',
         location: 'BOH / Kitchen Area.',
         unit: 'Sqm',
+        length: 0,
+        width: 0,
+        auto_sqm: false,
         qty: 50,
         rate: 130
       },
       {
         srl: '2',
+        catalog_name: '12.5 mm FR Gypsum Board Ceiling',
         description: 'Supply and installation of 12.5 mm FR Gypsum board ceiling, including complete GI suspended ceiling channel framework,',
         scope: 'Supply and installation, including necessary framework, jointing, finishing and accessories.',
         location: 'FOH Area.',
         unit: 'Sqm',
+        length: 0,
+        width: 0,
+        auto_sqm: false,
         qty: 140,
         rate: 120
       },
       {
         srl: '3',
+        catalog_name: '12.5 mm MR Cement Board Partition',
         description: 'Supply and installation of 12.5 mm MR Cement board partition, including complete GI track and channel framework and necessary supports,',
         scope: 'Supply and installation, including framework, boards, jointing and necessary accessories.',
         location: 'BOH Area.',
         unit: 'Sqm',
+        length: 0,
+        width: 0,
+        auto_sqm: false,
         qty: 178,
         rate: 210
       },
       {
         srl: '4',
+        catalog_name: '12.5 mm MR Cement Board Partition',
         description: 'Supply and installation of 12.5 mm MR Cement board partition, including complete GI track and channel framework,',
         scope: 'Supply and installation, including framework, boards, jointing and necessary accessories.',
         location: 'FOH Area.',
         unit: 'Sqm',
+        length: 0,
+        width: 0,
+        auto_sqm: false,
         qty: 36.55,
         rate: 210
       }
