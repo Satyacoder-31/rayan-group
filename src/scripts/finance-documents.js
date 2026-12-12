@@ -3689,6 +3689,24 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
   };
   const quotationReference = (q) => q.quotation_no || q.ref_no || `${QUOTATION_PREFIX}${q.quote_no || ''}`;
+  const quotationProjectLabel = (q) => {
+    let label = String(q.project_short || q.project_name || '').trim();
+    label = label.replace(/^PROJECT\s*[:\-]\s*/i, '').replace(/^PROJECT\s+/i, '');
+    const location = String(q.location || '').trim();
+    if (location) {
+      const escapedLocation = location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      label = label.replace(new RegExp(`,?\\s*${escapedLocation}\\.?$`, 'i'), '').trim();
+    }
+    label = label.replace(/[.,;]+$/, '').trim();
+    const words = label.split(/\s+/).filter(Boolean);
+    if (words.length >= 4 && words.length % 2 === 0) {
+      const half = words.length / 2;
+      const first = words.slice(0, half).join(' ').toLowerCase();
+      const second = words.slice(half).join(' ').toLowerCase();
+      if (first === second) label = words.slice(0, half).join(' ');
+    }
+    return label;
+  };
   const quotationTotals = (q) => {
     const items = Array.isArray(q.items) ? q.items : [];
     const itemsTotal = quotationRound(items.reduce((sum, it) => {
@@ -4842,8 +4860,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
 
           <div class="quote-letter">
             <p>Dear Valued Client,</p>
-            <p>${escapeHtml(q.letter_intro || '')} <strong>Project: ${escapeHtml(q.project_short || '')}, ${escapeHtml(q.location || '')}.</strong></p>
-            <p>${escapeHtml(q.letter_offer_line || '')}</p>
+            <p>${escapeHtml(q.letter_intro || '')} <strong>${escapeHtml(quotationProjectLabel(q))}.</strong><br>${escapeHtml(q.letter_offer_line || '')}</p>
             <p class="quote-offer-total">Commercial proposal for ${quotationAed(totals.grandTotal)}</p>
             <p>${escapeHtml(q.letter_closing || '')}</p>
             <p class="quote-signoff">${escapeHtml(q.letter_signoff || 'Sincerely,')}</p>
