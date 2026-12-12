@@ -196,9 +196,6 @@ export function buildQuotationSeed() {
         scope: 'Supply and installation, including necessary accessories.',
         location: 'BOH / Kitchen Area.',
         unit: 'Sqm',
-        length: 0,
-        width: 0,
-        auto_sqm: false,
         qty: 50,
         rate: 130
       },
@@ -209,9 +206,6 @@ export function buildQuotationSeed() {
         scope: 'Supply and installation, including necessary framework, jointing, finishing and accessories.',
         location: 'FOH Area.',
         unit: 'Sqm',
-        length: 0,
-        width: 0,
-        auto_sqm: false,
         qty: 140,
         rate: 120
       },
@@ -222,9 +216,6 @@ export function buildQuotationSeed() {
         scope: 'Supply and installation, including framework, boards, jointing and necessary accessories.',
         location: 'BOH Area.',
         unit: 'Sqm',
-        length: 0,
-        width: 0,
-        auto_sqm: false,
         qty: 178,
         rate: 210
       },
@@ -235,9 +226,6 @@ export function buildQuotationSeed() {
         scope: 'Supply and installation, including framework, boards, jointing and necessary accessories.',
         location: 'FOH Area.',
         unit: 'Sqm',
-        length: 0,
-        width: 0,
-        auto_sqm: false,
         qty: 36.55,
         rate: 210
       }

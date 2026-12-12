@@ -3882,11 +3882,8 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
   const quotationItemRowHtml = (item, idx, catalogOptions = '') => {
     const it = item || {};
     const unit = it.unit || 'Sqm';
-    const length = it.length ?? '';
-    const width = it.width ?? '';
-    const isAuto = Boolean(it.auto_sqm) || (unit === 'Sqm' && Number(length) > 0 && Number(width) > 0);
     return `
-      <tr class="quo-item-row" data-auto-sqm="${isAuto ? '1' : '0'}">
+      <tr class="quo-item-row">
         <td style="padding:0.45rem 0.5rem; text-align:center; color:#94a3b8; font-weight:700; font-size:0.78rem;">${idx + 1}</td>
         <td style="padding:0.45rem 0.5rem;">
           <select class="fin-form-input quo-item-catalog" data-catalog-name="${escapeHtml(it.catalog_name || '')}" style="width:100%; font-size:0.74rem; margin-bottom:3px;">
@@ -3902,16 +3899,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
           </select>
         </td>
         <td style="padding:0.45rem 0.5rem;">
-          <div class="quo-dim-wrap">
-            <input type="number" step="any" min="0" class="fin-form-input quo-item-length" value="${length}" placeholder="L" title="Length in metres">
-            <span class="quo-dim-x">×</span>
-            <input type="number" step="any" min="0" class="fin-form-input quo-item-width" value="${width}" placeholder="W" title="Width in metres">
-          </div>
-          <div class="quo-dim-caption">L × W (m)</div>
-        </td>
-        <td style="padding:0.45rem 0.5rem;">
-          <input type="number" step="any" min="0" class="fin-form-input quo-item-qty ${isAuto ? 'quo-qty-auto' : ''}" value="${it.qty ?? 1}" ${isAuto ? 'readonly' : ''} style="width:100%; text-align:right; font-size:0.76rem;">
-          <div class="quo-auto-badge" style="display:${isAuto ? 'block' : 'none'};">AUTO SQM</div>
+          <input type="number" step="any" min="0" class="fin-form-input quo-item-qty" value="${it.qty ?? 1}" style="width:100%; text-align:right; font-size:0.76rem;">
         </td>
         <td style="padding:0.45rem 0.5rem;">
           <input type="number" step="any" class="fin-form-input quo-item-rate" value="${it.rate ?? 0}" style="width:100%; text-align:right; font-size:0.76rem;">
@@ -4177,7 +4165,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
         tender_project_name: '',
         tender_location: 'Abu Dhabi',
         tender_submission_date: today,
-        items: [{ srl: '1', catalog_name: '', description: '', scope: '', location: '', unit: 'Sqm', length: 0, width: 0, auto_sqm: false, qty: 1, rate: 0 }],
+        items: [{ srl: '1', catalog_name: '', description: '', scope: '', location: '', unit: 'Sqm', qty: 1, rate: 0 }],
         adjustment: 0,
         vat_rate: 5,
         signatory_date: today,
@@ -4187,7 +4175,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
       };
     }
 
-    const items = Array.isArray(q.items) && q.items.length ? q.items : [{ srl: '1', catalog_name: '', description: '', scope: '', location: '', unit: 'Sqm', length: 0, width: 0, auto_sqm: false, qty: 1, rate: 0 }];
+    const items = Array.isArray(q.items) && q.items.length ? q.items : [{ srl: '1', catalog_name: '', description: '', scope: '', location: '', unit: 'Sqm', qty: 1, rate: 0 }];
     const clauses = Array.isArray(q.contract_clauses) && q.contract_clauses.length ? q.contract_clauses : DEFAULT_CONTRACT_CLAUSES;
     const totals = quotationTotals(q);
     const catalogOptions = quotationCatalogOptionsHtml(this.db?.items || []);
@@ -4416,12 +4404,11 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
                   <thead>
                     <tr>
                       <th style="padding:0.7rem 0.5rem; width:4%; text-align:center;">#</th>
-                      <th style="padding:0.7rem 0.5rem; width:31%;">Catalog / Description / Scope / Location</th>
+                      <th style="padding:0.7rem 0.5rem; width:44%;">Catalog / Description / Scope / Location</th>
                       <th style="padding:0.7rem 0.5rem; width:10%; text-align:center;">Uom</th>
-                      <th style="padding:0.7rem 0.5rem; width:16%; text-align:center;">Dimensions<br><span style="font-weight:500; font-size:0.65rem; color:#94a3b8;">Length × Width (m)</span></th>
-                      <th style="padding:0.7rem 0.5rem; width:10%; text-align:right;">Qty<br><span style="font-weight:500; font-size:0.65rem; color:#34d399;">Auto Sqm</span></th>
-                      <th style="padding:0.7rem 0.5rem; width:10%; text-align:right;">Rate</th>
-                      <th style="padding:0.7rem 0.5rem; width:15%; text-align:right;">Total</th>
+                      <th style="padding:0.7rem 0.5rem; width:12%; text-align:right;">Qty</th>
+                      <th style="padding:0.7rem 0.5rem; width:12%; text-align:right;">Rate</th>
+                      <th style="padding:0.7rem 0.5rem; width:14%; text-align:right;">Total</th>
                       <th style="padding:0.7rem 0.5rem; width:4%;"></th>
                     </tr>
                   </thead>
@@ -4432,7 +4419,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:0.5rem 1.2rem; margin-top:0.55rem; font-size:0.72rem; color:#94a3b8;">
                 <span>💡 Pick a catalog item to auto-fill scope, unit and rate.</span>
-                <span>📐 For <strong style="color:#34d399;">Sqm</strong> items, enter Length × Width — the quantity is calculated automatically.</span>
+                <span>✏️ Quantities and rates remain fully editable.</span>
               </div>
               <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0.85rem; margin-top:1rem;">
                 <div class="fin-form-group" style="margin-bottom:0;">
@@ -4549,29 +4536,16 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
         };
 
         const itemRows = Array.from(document.querySelectorAll('#quo-items-body .quo-item-row'));
-        const items = itemRows.map((row, idx) => {
-          const unit = row.querySelector('.quo-item-unit')?.value.trim() || 'Sqm';
-          const length = parseFloat(row.querySelector('.quo-item-length')?.value) || 0;
-          const width = parseFloat(row.querySelector('.quo-item-width')?.value) || 0;
-          let qty = parseFloat(row.querySelector('.quo-item-qty')?.value) || 0;
-          const autoSqm = row.dataset.autoSqm === '1' || (unit === 'Sqm' && length > 0 && width > 0);
-          if (autoSqm && length > 0 && width > 0) {
-            qty = Math.round(length * width * 1000) / 1000;
-          }
-          return {
-            srl: String(idx + 1),
-            catalog_name: row.querySelector('.quo-item-catalog')?.value || '',
-            description: row.querySelector('.quo-item-desc')?.value.trim() || '',
-            scope: row.querySelector('.quo-item-scope')?.value.trim() || '',
-            location: row.querySelector('.quo-item-location')?.value.trim() || '',
-            unit,
-            length,
-            width,
-            auto_sqm: autoSqm,
-            qty,
-            rate: parseFloat(row.querySelector('.quo-item-rate')?.value) || 0
-          };
-        }).filter(it => it.description);
+        const items = itemRows.map((row, idx) => ({
+          srl: String(idx + 1),
+          catalog_name: row.querySelector('.quo-item-catalog')?.value || '',
+          description: row.querySelector('.quo-item-desc')?.value.trim() || '',
+          scope: row.querySelector('.quo-item-scope')?.value.trim() || '',
+          location: row.querySelector('.quo-item-location')?.value.trim() || '',
+          unit: row.querySelector('.quo-item-unit')?.value.trim() || 'Sqm',
+          qty: parseFloat(row.querySelector('.quo-item-qty')?.value) || 0,
+          rate: parseFloat(row.querySelector('.quo-item-rate')?.value) || 0
+        })).filter(it => it.description);
 
         const clauseRows = Array.from(document.querySelectorAll('#quo-clauses-body .quo-clause-row'));
         const clauses = clauseRows.map((row, idx) => ({
@@ -4657,7 +4631,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     const count = tbody.querySelectorAll('.quo-item-row').length;
     const catalogOptions = quotationCatalogOptionsHtml(this.db?.items || []);
     const wrapper = document.createElement('tbody');
-    wrapper.innerHTML = quotationItemRowHtml({ catalog_name: '', unit: 'Sqm', length: 0, width: 0, auto_sqm: false, qty: 1, rate: 0 }, count, catalogOptions).trim();
+    wrapper.innerHTML = quotationItemRowHtml({ catalog_name: '', unit: 'Sqm', qty: 1, rate: 0 }, count, catalogOptions).trim();
     const row = wrapper.firstElementChild;
     if (row) {
       tbody.appendChild(row);
@@ -4674,21 +4648,13 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
       if (selectedName) catalog.value = selectedName;
       catalog.onchange = () => this.applyQuotationCatalogSelection(row);
     }
-    row.querySelectorAll('.quo-item-length, .quo-item-width, .quo-item-unit').forEach(el => {
-      el.oninput = () => {
-        this.updateQuotationRowCalc(row);
-        this.updateQuotationTotalsPreview();
-      };
-      el.onchange = () => {
-        this.updateQuotationRowCalc(row);
-        this.updateQuotationTotalsPreview();
-      };
+    row.querySelectorAll('.quo-item-unit').forEach(el => {
+      el.onchange = () => this.updateQuotationTotalsPreview();
     });
     row.querySelectorAll('.quo-item-qty, .quo-item-rate').forEach(el => {
       el.oninput = () => this.updateQuotationTotalsPreview();
       el.onchange = () => this.updateQuotationTotalsPreview();
     });
-    this.updateQuotationRowCalc(row);
   };
 
   proto.applyQuotationCatalogSelection = function (row) {
@@ -4703,10 +4669,6 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     if (location) location.value = opt.dataset.location || '';
     const rate = row.querySelector('.quo-item-rate');
     if (rate) rate.value = opt.dataset.rate || '0';
-    const length = row.querySelector('.quo-item-length');
-    if (length) length.value = '';
-    const width = row.querySelector('.quo-item-width');
-    if (width) width.value = '';
     const qty = row.querySelector('.quo-item-qty');
     if (qty) qty.value = '1';
     const unitSelect = row.querySelector('.quo-item-unit');
@@ -4715,31 +4677,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
       const match = Array.from(unitSelect.options).find(o => o.value.toLowerCase() === targetUnit.toLowerCase());
       if (match) unitSelect.value = match.value;
     }
-    this.updateQuotationRowCalc(row);
     this.updateQuotationTotalsPreview();
-  };
-
-  proto.updateQuotationRowCalc = function (row) {
-    if (!row) return;
-    const unit = row.querySelector('.quo-item-unit')?.value || 'Sqm';
-    const length = parseFloat(row.querySelector('.quo-item-length')?.value);
-    const width = parseFloat(row.querySelector('.quo-item-width')?.value);
-    const qtyInp = row.querySelector('.quo-item-qty');
-    const badge = row.querySelector('.quo-auto-badge');
-    if (!qtyInp) return;
-    const isAuto = unit === 'Sqm' && Number.isFinite(length) && length > 0 && Number.isFinite(width) && width > 0;
-    if (isAuto) {
-      qtyInp.value = quotationQtyFmt(Math.round(length * width * 1000) / 1000);
-      qtyInp.readOnly = true;
-      qtyInp.classList.add('quo-qty-auto');
-      if (badge) badge.style.display = 'block';
-      row.dataset.autoSqm = '1';
-    } else {
-      qtyInp.readOnly = false;
-      qtyInp.classList.remove('quo-qty-auto');
-      if (badge) badge.style.display = 'none';
-      row.dataset.autoSqm = '0';
-    }
   };
 
   proto.removeQuotationItemRow = function (btn) {
@@ -4774,7 +4712,6 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     const rows = Array.from(document.querySelectorAll('#quo-items-body .quo-item-row'));
     let itemsTotal = 0;
     rows.forEach(row => {
-      this.updateQuotationRowCalc(row);
       const qty = parseFloat(row.querySelector('.quo-item-qty')?.value) || 0;
       const rate = parseFloat(row.querySelector('.quo-item-rate')?.value) || 0;
       const lineTotal = quotationRound(qty * rate);
@@ -4846,10 +4783,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     const rows = quotations.map(q => {
       const t = quotationTotals(q);
       const schedule = (q.items || []).map(it => {
-        const dimension = (Number(it.length) > 0 && Number(it.width) > 0)
-          ? ` [${quotationQtyFmt(it.length)}m x ${quotationQtyFmt(it.width)}m = ${quotationQtyFmt(it.qty)} ${it.unit || 'Sqm'}]`
-          : '';
-        return `${it.description || ''}${dimension} @ ${it.rate || 0}`;
+        return `${it.description || ''} @ ${it.rate || 0}`;
       }).join(' | ');
       return [
         `'${quotationReference(q)}`,
@@ -5032,7 +4966,6 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
                     <td class="quote-pt-center">${escapeHtml(it.srl || idx + 1)}</td>
                     <td class="quote-pt-desc">
                       <div class="quote-pt-title">${escapeHtml(it.description || '')}</div>
-                      ${(Number(it.length) > 0 && Number(it.width) > 0) ? `<div class="quote-pt-size">Area: ${quotationQtyFmt(it.length)} m × ${quotationQtyFmt(it.width)} m = ${quotationQtyFmt(it.qty)} ${escapeHtml(it.unit || 'Sqm')}</div>` : ''}
                       ${it.scope ? `<div class="quote-pt-scope">Scope: ${escapeHtml(it.scope)}</div>` : ''}
                       ${it.location ? `<div class="quote-pt-location">Location: ${escapeHtml(it.location)}</div>` : ''}
                     </td>
@@ -5194,7 +5127,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
   <meta charset="UTF-8">
   <title>${escapeHtml(this.sanitizeFilename ? this.sanitizeFilename(quotationReference(q)) : quotationReference(q))} - Commercial Proposal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Poppins:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
 ${collectedCss}
     * { box-sizing: border-box; }
