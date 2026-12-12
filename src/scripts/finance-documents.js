@@ -4502,10 +4502,6 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
                   <input type="checkbox" id="q-inc-sig" ${q.include_signature !== false ? 'checked' : ''}>
                   <span>Include Authorized Signature</span>
                 </label>
-                <label class="fin-auth-checkbox-label">
-                  <input type="checkbox" id="q-inc-cover" ${q.include_cover === true ? 'checked' : ''}>
-                  <span>Include Skyline Cover Image on Page 1</span>
-                </label>
               </div>
             </div>
 
@@ -4604,7 +4600,6 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
           contract_clauses: clauses,
           include_stamp: Boolean(document.getElementById('q-inc-stamp')?.checked),
           include_signature: Boolean(document.getElementById('q-inc-sig')?.checked),
-          include_cover: Boolean(document.getElementById('q-inc-cover')?.checked),
           updated_at: new Date().toISOString()
         };
 
@@ -4817,18 +4812,17 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
   // --------------------------------------------------------------------------
   const buildQuotationPage1 = (q) => {
     const totals = quotationTotals(q);
-    const hasCover = q.include_cover === true;
     return `
-      <div class="fin-document-paper fin-quotation-paper fin-doc-page-1 ${hasCover ? 'quote-with-cover' : 'quote-no-cover'}">
-        ${hasCover ? `<div class="quote-cover">
+      <div class="fin-document-paper fin-quotation-paper fin-doc-page-1">
+        <div class="quote-cover">
           <img src="/assets/docs/quotation-cover.png" alt="Rayan Group — Building Your Vision">
-        </div>` : ''}
+        </div>
         <div class="quote-page-body quote-page-1-body">
           <img class="quote-watermark" src="/assets/docs/rayan-watermark.png" alt="">
           <div class="quote-main-title">COMMERCIAL PROPOSAL</div>
           <table class="quote-ref-table">
             <colgroup>
-              <col style="width:16%;"><col style="width:27%;"><col style="width:24%;"><col style="width:33%;">
+              <col style="width:12.5%;"><col style="width:21%;"><col style="width:24%;"><col style="width:42.5%;">
             </colgroup>
             <tbody>
               <tr><th>Client:</th><td colspan="3" class="quote-strong">${escapeHtml(q.client_name || '')}</td></tr>
@@ -4855,14 +4849,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
             <p class="quote-signoff">${escapeHtml(q.letter_signoff || 'Sincerely,')}</p>
           </div>
 
-          <div class="quote-page1-signature">
-            <div class="quote-page1-sign-left">
-              ${q.include_signature !== false ? `<img src="/assets/docs/rayan-signature-official.png" alt="Authorised Signature" class="quote-signature-img">` : '<div class="quote-signature-space"></div>'}
-              <div class="quote-page1-name">${escapeHtml(q.signatory_name || 'Arshad Alam Shaikh')}</div>
-              <div class="quote-page1-title">${escapeHtml(q.signatory_designation || 'Chief Executive Officer')}</div>
-            </div>
-            ${q.include_stamp !== false ? `<img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp" class="quote-stamp-img">` : ''}
-          </div>
+          ${q.include_stamp !== false ? `<img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp" class="quote-page1-stamp-img">` : ''}
         </div>
         ${quotationFooterHtml()}
       </div>`;
@@ -4950,7 +4937,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
           <div class="quote-page3-content">
             <table class="quote-price-table">
               <colgroup>
-                <col style="width:6%;"><col style="width:56%;"><col style="width:9%;"><col style="width:9%;"><col style="width:9%;"><col style="width:11%;">
+                <col style="width:7%;"><col style="width:55%;"><col style="width:7%;"><col style="width:6%;"><col style="width:8%;"><col style="width:17%;">
               </colgroup>
               <thead>
                 <tr>

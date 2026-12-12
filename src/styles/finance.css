@@ -1,5 +1,5 @@
-/* ==========================================================================
-   RAYAN GROUP — ACCOUNTS & FINANCIAL MANAGEMENT SYSTEM
+﻿/* ==========================================================================
+   RAYAN GROUP â€” ACCOUNTS & FINANCIAL MANAGEMENT SYSTEM
    Inspired by Zolvit/VakilSearch Billing & GRC Dashboard functionality
    Crafted in Rayan Group's authentic luxury corporate aesthetic
    ========================================================================== */
@@ -1081,7 +1081,7 @@
   flex-direction: column;
 }
 
-/* Accordion Header (Image 2 & 3: [🛒 Purchase & Expense   ^]) */
+/* Accordion Header (Image 2 & 3: [ðŸ›’ Purchase & Expense   ^]) */
 .fin-accordion-header {
   width: 100%;
   height: 46px;
@@ -5712,7 +5712,7 @@ body.fin-doc-open .fin-app-wrapper {
 }
 
 /* ==========================================================================
-   COMMERCIAL PROPOSAL / QUOTATION — 4-PAGE PRINT FORMAT
+   COMMERCIAL PROPOSAL / QUOTATION â€” 4-PAGE PRINT FORMAT
    ========================================================================== */
 .fin-document-paper.fin-quotation-paper {
   padding: 0 !important;
@@ -6064,7 +6064,7 @@ body.fin-doc-open .fin-app-wrapper {
   font-size: 7.4pt;
 }
 
-/* Page 3 — Schedule of Prices */
+/* Page 3 â€” Schedule of Prices */
 .fin-quotation-paper .quote-page3-content {
   flex: 1 1 auto;
   min-height: 0;
@@ -6248,7 +6248,7 @@ body.fin-doc-open .fin-app-wrapper {
   mix-blend-mode: multiply;
 }
 
-/* Page 4 — Contract clauses */
+/* Page 4 â€” Contract clauses */
 .fin-quotation-paper .quote-page4-content {
   flex: 1 1 auto;
   min-height: 0;
@@ -6336,7 +6336,336 @@ body.fin-doc-open .fin-app-wrapper {
   height: 18mm;
 }
 
-/* ---------- Print overrides for the 4-page quotation ---------- */
+/* ==========================================================================
+   QUOTATION â€” EXACT US LETTER FORMAT MATCHING THE SUPPLIED PDF
+   The source PDF is US Letter (8.5 x 11 in), not A4. Page-specific margins,
+   fonts and cover proportions below follow the original PDF measurements.
+   ========================================================================== */
+@page quotation-page {
+  size: 8.5in 11in;
+  margin: 0;
+}
+
+.fin-document-paper.fin-quotation-paper {
+  page: quotation-page;
+  width: 8.5in !important;
+  max-width: 816px !important;
+  min-height: 11in !important;
+  padding: 0 !important;
+  margin: 0 auto 1.6rem auto !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  color: #111827 !important;
+}
+
+.fin-document-paper.fin-quotation-paper .quote-cover {
+  height: 136mm !important;
+  flex: 0 0 136mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+/* Page 1 â€” exact PDF measurements */
+.fin-document-paper.fin-quotation-paper .quote-page-body {
+  padding: 1mm 28mm 0 23.5mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-main-title {
+  font-family: Georgia, 'Times New Roman', serif !important;
+  font-size: 24pt !important;
+  line-height: 1.1 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  color: #1c8c91 !important;
+  text-align: center !important;
+  margin: 4mm 0 6mm 0 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-ref-table {
+  width: 164mm !important;
+  font-size: 9.5pt !important;
+  line-height: 1.18 !important;
+  color: #111827 !important;
+  border-collapse: collapse !important;
+  table-layout: fixed !important;
+  margin: 0 0 5mm 0 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-ref-table th,
+.fin-document-paper.fin-quotation-paper .quote-ref-table td {
+  border: 0.75pt solid #111827 !important;
+  padding: 0.5mm 1.4mm !important;
+  vertical-align: middle !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-letter {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 10.5pt !important;
+  line-height: 1.28 !important;
+  color: #111827 !important;
+  letter-spacing: 0 !important;
+  max-width: 164mm !important;
+  margin-left: 1.5mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-letter p {
+  margin: 0 0 3.8mm 0 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-letter strong {
+  color: #111827 !important;
+  font-weight: 700 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-offer-total {
+  font-size: 10.5pt !important;
+  color: #111827 !important;
+  font-weight: 700 !important;
+  margin: 3.8mm 0 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-signoff {
+  margin-top: 3.8mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-page1-stamp-img {
+  position: absolute !important;
+  right: 12mm !important;
+  bottom: 8mm !important;
+  width: 34mm !important;
+  height: 34mm !important;
+  object-fit: contain !important;
+  mix-blend-mode: multiply;
+  z-index: 3;
+}
+.fin-document-paper.fin-quotation-paper .quote-page1-signature {
+  display: none !important;
+}
+
+/* Shared top bar and footer */
+.fin-document-paper.fin-quotation-paper .quote-page-inner {
+  padding: 2mm 6mm 0 6mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-topbar {
+  margin-bottom: 1mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-ref-pill {
+  border: none !important;
+  padding: 0 !important;
+  font-size: 10pt !important;
+  margin-top: 9mm !important;
+  white-space: nowrap !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-page-logo {
+  height: 15.5mm !important;
+  width: auto !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-footer {
+  flex: 0 0 5mm !important;
+  height: 5mm !important;
+  background: #0a9a0a !important;
+  font-size: 8pt !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+  padding: 0 2mm !important;
+}
+
+/* Page 2 â€” tender / bidder / signature */
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-page-inner {
+  padding: 2mm 40mm 0 25mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-page2-content {
+  font-size: 9.5pt !important;
+  line-height: 1.3 !important;
+  color: #111827 !important;
+  padding: 0 0 0 8.5mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-section-heading {
+  font-size: 10.5pt !important;
+  font-weight: 700 !important;
+  margin: 6mm 0 2mm 0 !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-page2-content .quote-section-heading:first-child {
+  margin-top: 4mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-kv-table {
+  margin-left: 8.8mm !important;
+  width: auto !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-kv-table th,
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-kv-table td {
+  font-size: 9.5pt !important;
+  line-height: 1.3 !important;
+  padding: 0.7mm 0 !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-kv-table th {
+  width: 46mm !important;
+  padding-right: 3mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-declaration {
+  font-size: 9.5pt !important;
+  line-height: 1.32 !important;
+  margin-left: 24mm !important;
+  max-width: 125mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-auth-table {
+  margin-left: 8.8mm !important;
+  width: auto !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-auth-table th,
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-auth-table td {
+  font-size: 9.5pt !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-auth-table th {
+  width: 46mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-2 .quote-auth-stamp-img {
+  width: 28mm !important;
+  height: 28mm !important;
+}
+
+/* Page 3 â€” schedule of prices */
+.fin-document-paper.fin-quotation-paper.fin-doc-page-3 .quote-page-inner {
+  padding: 2mm 7.5mm 0 15.5mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-3 .quote-topbar {
+  margin-bottom: 11mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-3 .quote-ref-pill {
+  margin-left: 9.5mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-3 .quote-page3-content {
+  padding: 0 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-price-table {
+  width: 100% !important;
+  font-size: 10pt !important;
+  border: 0.8pt solid #0e7490 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-price-table th,
+.fin-document-paper.fin-quotation-paper .quote-price-table td {
+  padding: 1.7mm 1.8mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-price-table thead th {
+  font-size: 11pt !important;
+  padding: 2.2mm 1mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-project-row td {
+  font-size: 10.5pt !important;
+  padding: 2.1mm 2.2mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-pt-title {
+  font-size: 10pt !important;
+  line-height: 1.28 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-pt-scope,
+.fin-document-paper.fin-quotation-paper .quote-pt-location {
+  font-size: 9.6pt !important;
+  line-height: 1.3 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-total-label {
+  font-size: 10.5pt !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-total-value {
+  font-size: 10.5pt !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-grand-label {
+  font-size: 11pt !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-grand-value {
+  font-size: 11pt !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-page3-stamp {
+  padding: 10mm 0 5mm 0 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-page3-stamp img {
+  width: 34mm !important;
+  height: 34mm !important;
+}
+
+/* Page 4 â€” contract clauses */
+.fin-document-paper.fin-quotation-paper.fin-doc-page-4 .quote-page-inner {
+  padding: 2mm 5mm 0 12mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-4 .quote-topbar {
+  margin-bottom: 4mm !important;
+}
+.fin-document-paper.fin-quotation-paper.fin-doc-page-4 .quote-ref-pill {
+  margin-left: 13mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-page4-content {
+  padding: 0 1mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-clauses-heading {
+  font-family: Georgia, 'Times New Roman', serif !important;
+  font-size: 13pt !important;
+  margin: 0 0 3mm 0 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-clauses-columns {
+  column-gap: 10mm !important;
+  font-size: 8pt !important;
+  line-height: 1.35 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-clause-block {
+  margin-bottom: 2.2mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-clause-title {
+  font-size: 9pt !important;
+  margin-bottom: 0.8mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-clause-text {
+  font-size: 8pt !important;
+  line-height: 1.35 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-clauses-footer {
+  margin-left: 48% !important;
+  margin-bottom: 4mm !important;
+  padding: 2mm 0 1mm 0 !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-company-footer-name {
+  font-size: 10.5pt !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-company-footer-tagline {
+  font-size: 8pt !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-clauses-sign-row {
+  height: 12mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-clauses-signature {
+  width: 34mm !important;
+}
+.fin-document-paper.fin-quotation-paper .quote-clauses-stamp {
+  width: 24mm !important;
+  height: 24mm !important;
+  left: 30mm !important;
+  top: -2mm !important;
+}
+
+/* Print pagination â€” exact Letter pages */
+@media print {
+  .fin-document-paper.fin-quotation-paper {
+    width: 8.5in !important;
+    min-width: 8.5in !important;
+    max-width: 8.5in !important;
+    height: 11in !important;
+    min-height: 11in !important;
+    max-height: 11in !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+  .fin-document-paper.fin-quotation-paper.fin-doc-page-4 {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+  .fin-document-paper.fin-quotation-paper .quote-cover {
+    height: 136mm !important;
+    flex: 0 0 136mm !important;
+  }
+  .fin-document-paper.fin-quotation-paper .quote-footer {
+    flex: 0 0 5mm !important;
+    height: 5mm !important;
+  }
+}
+
 @media print {
   .fin-document-paper.fin-quotation-paper {
     padding: 0 !important;
@@ -6384,4 +6713,29 @@ body.fin-doc-open .fin-app-wrapper {
     print-color-adjust: exact !important;
   }
 }
+
+
+/* Final print guard â€” must remain after all other print rules */
+@media print {
+  .fin-document-paper.fin-quotation-paper {
+    width: 8.5in !important;
+    min-width: 8.5in !important;
+    max-width: 8.5in !important;
+    height: 11in !important;
+    min-height: 11in !important;
+    max-height: 11in !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .fin-document-paper.fin-quotation-paper .quote-cover {
+    height: 136mm !important;
+    flex: 0 0 136mm !important;
+  }
+  .fin-document-paper.fin-quotation-paper .quote-footer {
+    flex: 0 0 5mm !important;
+    height: 5mm !important;
+  }
+}
+
+
 

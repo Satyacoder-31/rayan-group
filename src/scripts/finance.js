@@ -2624,7 +2624,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v207';
+    const CURRENT_DB_VERSION = 'v2026_clean_v208';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -25901,12 +25901,28 @@ Scope of Work & Technical Execution:
     const originalTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     document.documentElement.setAttribute('data-theme', 'light');
 
+    // Quotation pages are US Letter (8.5 x 11 in), unlike the A4 default used by other documents.
+    // Inject a page-size override just before printing so Chrome uses Letter dimensions.
+    let quotationPageStyle = null;
+    if (document.querySelector('#fin-doc-print-modal .fin-quotation-paper')) {
+      quotationPageStyle = document.getElementById('fin-quotation-page-size');
+      if (!quotationPageStyle) {
+        quotationPageStyle = document.createElement('style');
+        quotationPageStyle.id = 'fin-quotation-page-size';
+        quotationPageStyle.textContent = '@page { size: 8.5in 11in !important; margin: 0 !important; }';
+        document.head.appendChild(quotationPageStyle);
+      }
+    }
+
     // Add print classes to body so print CSS targets official document cleanly
     document.body.classList.add('fin-doc-open');
     document.body.classList.add('fin-printing-now');
 
     const cleanup = () => {
       document.body.classList.remove('fin-printing-now');
+      if (quotationPageStyle && quotationPageStyle.parentNode) {
+        quotationPageStyle.parentNode.removeChild(quotationPageStyle);
+      }
       if (metaColorScheme) metaColorScheme.setAttribute('content', originalColorScheme);
       document.documentElement.style.colorScheme = '';
       document.body.style.colorScheme = '';
