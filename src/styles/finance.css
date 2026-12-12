@@ -5812,10 +5812,27 @@ body.fin-doc-open .fin-app-wrapper {
   z-index: 1;
   font-family: 'Century Gothic', 'Poppins', 'Outfit', sans-serif;
   font-size: 10.5pt;
-  line-height: 1.65;
+  line-height: 1.55;
   color: #5f6b7a;
   letter-spacing: 0.015em;
   max-width: 100%;
+}
+
+.fin-quotation-paper.quote-no-cover .quote-page-body {
+  padding-top: 8mm;
+}
+
+.fin-quotation-paper.quote-no-cover .quote-letter {
+  font-size: 12pt;
+  line-height: 1.55;
+}
+
+.fin-quotation-paper.quote-no-cover .quote-letter p {
+  margin-bottom: 3mm;
+}
+
+.fin-quotation-paper.quote-no-cover .quote-offer-total {
+  font-size: 12pt;
 }
 
 .fin-quotation-paper .quote-letter p {

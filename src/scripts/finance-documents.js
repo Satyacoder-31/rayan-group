@@ -4502,6 +4502,10 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
                   <input type="checkbox" id="q-inc-sig" ${q.include_signature !== false ? 'checked' : ''}>
                   <span>Include Authorized Signature</span>
                 </label>
+                <label class="fin-auth-checkbox-label">
+                  <input type="checkbox" id="q-inc-cover" ${q.include_cover === true ? 'checked' : ''}>
+                  <span>Include Skyline Cover Image on Page 1</span>
+                </label>
               </div>
             </div>
 
@@ -4600,6 +4604,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
           contract_clauses: clauses,
           include_stamp: Boolean(document.getElementById('q-inc-stamp')?.checked),
           include_signature: Boolean(document.getElementById('q-inc-sig')?.checked),
+          include_cover: Boolean(document.getElementById('q-inc-cover')?.checked),
           updated_at: new Date().toISOString()
         };
 
@@ -4812,11 +4817,12 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
   // --------------------------------------------------------------------------
   const buildQuotationPage1 = (q) => {
     const totals = quotationTotals(q);
+    const hasCover = q.include_cover === true;
     return `
-      <div class="fin-document-paper fin-quotation-paper fin-doc-page-1">
-        <div class="quote-cover">
+      <div class="fin-document-paper fin-quotation-paper fin-doc-page-1 ${hasCover ? 'quote-with-cover' : 'quote-no-cover'}">
+        ${hasCover ? `<div class="quote-cover">
           <img src="/assets/docs/quotation-cover.png" alt="Rayan Group — Building Your Vision">
-        </div>
+        </div>` : ''}
         <div class="quote-page-body quote-page-1-body">
           <img class="quote-watermark" src="/assets/docs/rayan-watermark.png" alt="">
           <div class="quote-main-title">COMMERCIAL PROPOSAL</div>

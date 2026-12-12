@@ -1,7 +1,6 @@
 import defaultSeedData from '../../data/finance-data.json';
 import { registerDocumentModules } from './finance-documents.js';
 import { registerPayrollModules } from './finance-payroll.js';
-import { buildQuotationSeed } from './quotation-seed.js';
 import QRCode from 'qrcode';
 
 // Universal HTML Escape helper accessible across all print & document renderers
@@ -796,13 +795,6 @@ class FinanceApp {
     }
     if (Array.isArray(merged.letters_of_assignment)) {
       merged.letters_of_assignment = merged.letters_of_assignment.filter(l => l && l.employee_id !== 'emp-rg11047' && !(l.employee_name && l.employee_name.toLowerCase().includes('ashraf')));
-    }
-
-    // Seed the first Commercial Proposal (RFQ-REC-RG-45038) only when the quotation
-    // register has never existed. An explicitly empty array (after deleting all rows)
-    // is preserved and will not be re-seeded.
-    if (sourceData.quotations === undefined && (!Array.isArray(merged.quotations) || merged.quotations.length === 0)) {
-      merged.quotations = [buildQuotationSeed()];
     }
 
     return merged;
@@ -2632,7 +2624,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v206';
+    const CURRENT_DB_VERSION = 'v2026_clean_v207';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');

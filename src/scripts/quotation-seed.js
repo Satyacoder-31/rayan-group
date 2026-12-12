@@ -241,6 +241,7 @@ export function buildQuotationSeed() {
 
     include_stamp: true,
     include_signature: true,
+    include_cover: false,
     created_at: '2026-12-12T00:00:00.000Z',
     updated_at: '2026-12-12T00:00:00.000Z'
   };
