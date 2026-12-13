@@ -5722,7 +5722,7 @@ body.fin-doc-open .fin-app-wrapper {
   margin: 0 auto 1.6rem auto !important;
   background: #ffffff !important;
   color: #111827 !important;
-  font-family: Arial, Helvetica, sans-serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important;
   border-radius: 4px !important;
   position: relative !important;
@@ -5905,13 +5905,14 @@ body.fin-doc-open .fin-app-wrapper {
 .fin-quotation-paper .quote-footer {
   flex: 0 0 7mm;
   height: 7mm;
-  background: #0a9a0a;
-  color: #ffffff;
+  background: #ffffff;
+  border-top: 1px solid #e5e7eb;
+  color: #6b7280;
   font-size: 6.7pt;
-  font-weight: 600;
+  font-weight: 500;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   white-space: nowrap;
   padding: 0 2mm;
   letter-spacing: 0.005em;
@@ -5998,7 +5999,7 @@ body.fin-doc-open .fin-app-wrapper {
 }
 
 .fin-quotation-paper .quote-email {
-  color: #1d4ed8;
+  color: #0284c7;
   text-decoration: underline;
 }
 
@@ -6107,29 +6108,36 @@ body.fin-doc-open .fin-app-wrapper {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  border: 0.9pt solid #0e7490;
+  border: 1.5px solid #111827;
   font-size: 7.7pt;
   color: #111827;
 }
 
 .fin-quotation-paper .quote-price-table th,
 .fin-quotation-paper .quote-price-table td {
-  border: 0.7pt solid #0e7490;
+  border: 0.7pt solid #111827;
   padding: 1.1mm 1.4mm;
   vertical-align: middle;
 }
 
 .fin-quotation-paper .quote-price-table thead th {
-  background: #0b6e72;
-  color: #ffffff;
+  background: #ffffff;
+  color: #111827;
   font-weight: 700;
   text-align: center;
   font-size: 8.2pt;
   padding: 1.6mm 1mm;
 }
 
+.fin-quotation-paper .quote-th-arabic {
+  font-family: 'Amiri', serif;
+  font-size: 7pt;
+  font-weight: 600;
+  color: #111827;
+}
+
 .fin-quotation-paper .quote-project-row td {
-  background: #e9f4e7;
+  background: #ffffff;
   font-weight: 700;
   font-size: 8.4pt;
   padding: 1.5mm 1.6mm;
@@ -6209,14 +6217,14 @@ body.fin-doc-open .fin-app-wrapper {
 .fin-quotation-paper .quote-total-value {
   text-align: right;
   font-size: 8pt;
-  background: #eef7ec;
+  background: #eaf3ec;
   font-variant-numeric: tabular-nums;
 }
 
 .fin-quotation-paper .quote-grand-row td {
-  background: #0b6e72;
-  color: #ffffff;
-  font-weight: 700;
+  background: #eaf3ec;
+  color: #111827;
+  font-weight: 800;
   padding-top: 1.8mm !important;
   padding-bottom: 1.8mm !important;
 }
@@ -6258,10 +6266,10 @@ body.fin-doc-open .fin-app-wrapper {
 }
 
 .fin-quotation-paper .quote-clauses-heading {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 13pt;
-  font-weight: 700;
-  color: #1c8c91;
+  font-weight: 800;
+  color: #111827;
   margin: 1mm 0 3mm 0;
 }
 
@@ -6282,7 +6290,7 @@ body.fin-doc-open .fin-app-wrapper {
 .fin-quotation-paper .quote-clause-title {
   font-size: 8.25pt;
   font-weight: 700;
-  color: #1c8c91;
+  color: #111827;
   margin-bottom: 0.7mm;
 }
 
@@ -6309,7 +6317,7 @@ body.fin-doc-open .fin-app-wrapper {
 
 .fin-quotation-paper .quote-company-footer-tagline {
   font-size: 7.4pt;
-  color: #1c8c91;
+  color: #6b7280;
   font-weight: 700;
   margin-top: 0.4mm;
   letter-spacing: 0.04em;
@@ -6353,7 +6361,7 @@ body.fin-doc-open .fin-app-wrapper {
   min-height: 11in !important;
   padding: 0 !important;
   margin: 0 auto 1.6rem auto !important;
-  font-family: Arial, Helvetica, sans-serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   color: #111827 !important;
 }
 
@@ -6378,12 +6386,12 @@ body.fin-doc-open .fin-app-wrapper {
   pointer-events: none;
 }
 .fin-document-paper.fin-quotation-paper .quote-main-title {
-  font-family: Georgia, 'Times New Roman', serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 24pt !important;
   line-height: 1.1 !important;
-  font-weight: 700 !important;
-  letter-spacing: 0 !important;
-  color: #1c8c91 !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em !important;
+  color: #111827 !important;
   text-align: center !important;
   margin: 4mm 0 6mm 0 !important;
 }
@@ -6402,8 +6410,12 @@ body.fin-doc-open .fin-app-wrapper {
   padding: 0.5mm 1.4mm !important;
   vertical-align: middle !important;
 }
+.fin-document-paper.fin-quotation-paper .quote-ref-table th {
+  color: #6b7280 !important;
+  font-weight: 600 !important;
+}
 .fin-document-paper.fin-quotation-paper .quote-letter {
-  font-family: Arial, Helvetica, sans-serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 10.5pt !important;
   line-height: 1.28 !important;
   color: #111827 !important;
@@ -6462,9 +6474,13 @@ body.fin-doc-open .fin-app-wrapper {
 .fin-document-paper.fin-quotation-paper .quote-footer {
   flex: 0 0 5mm !important;
   height: 5mm !important;
-  background: #0a9a0a !important;
+  background: #ffffff !important;
+  border-top: 1px solid #e5e7eb !important;
+  color: #6b7280 !important;
   font-size: 8pt !important;
-  font-family: Arial, Helvetica, sans-serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 500 !important;
+  justify-content: space-between !important;
   padding: 0 2mm !important;
 }
 
@@ -6538,13 +6554,15 @@ body.fin-doc-open .fin-app-wrapper {
 .fin-document-paper.fin-quotation-paper .quote-price-table {
   width: 100% !important;
   font-size: 10pt !important;
-  border: 0.8pt solid #0e7490 !important;
+  border: 1.5px solid #111827 !important;
 }
 .fin-document-paper.fin-quotation-paper .quote-price-table th,
 .fin-document-paper.fin-quotation-paper .quote-price-table td {
   padding: 1.7mm 1.8mm !important;
 }
 .fin-document-paper.fin-quotation-paper .quote-price-table thead th {
+  background: #ffffff !important;
+  color: #111827 !important;
   font-size: 11pt !important;
   padding: 2.2mm 1mm !important;
 }
@@ -6560,6 +6578,7 @@ body.fin-doc-open .fin-app-wrapper {
 .fin-document-paper.fin-quotation-paper .quote-pt-location {
   font-size: 9.6pt !important;
   line-height: 1.3 !important;
+  color: #4b5563 !important;
 }
 .fin-document-paper.fin-quotation-paper .quote-total-label {
   font-size: 10.5pt !important;
@@ -6595,8 +6614,10 @@ body.fin-doc-open .fin-app-wrapper {
   padding: 0 1mm !important;
 }
 .fin-document-paper.fin-quotation-paper .quote-clauses-heading {
-  font-family: Georgia, 'Times New Roman', serif !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
   font-size: 13pt !important;
+  font-weight: 800 !important;
+  color: #111827 !important;
   margin: 0 0 3mm 0 !important;
 }
 .fin-document-paper.fin-quotation-paper .quote-clauses-columns {
@@ -6740,6 +6761,432 @@ body.fin-doc-open .fin-app-wrapper {
   .fin-document-paper.fin-quotation-paper .quote-footer {
     flex: 0 0 5mm !important;
     height: 5mm !important;
+  }
+}
+
+
+/* ==========================================================================
+   QUOTATION — FULL TAX INVOICE / RECEIPT VOUCHER FORMAT
+   Every page shares the invoice header (logo + company + TRN left, big title +
+   reference + metadata right), centered Rayan symbol watermark, invoice-style
+   bilingual tables, light-green totals and thin-divider footer.
+   ========================================================================== */
+.fin-quotation-paper .quote-inv2-body {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 8mm 12mm 5mm 12mm;
+  box-sizing: border-box;
+}
+
+/* Header — identical to Tax Invoice / Receipt Voucher */
+.fin-quotation-paper .quote-inv2-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8mm;
+  margin-bottom: 5mm;
+}
+
+.fin-quotation-paper .quote-inv2-hleft {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1mm;
+  max-width: 55%;
+}
+
+.fin-quotation-paper .quote-inv2-logo {
+  height: 48px;
+  width: auto;
+  display: block;
+  margin-bottom: 1.5mm;
+}
+
+.fin-quotation-paper .quote-inv2-company {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #111827;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.fin-quotation-paper .quote-inv2-trn {
+  font-size: 0.8rem;
+  color: #4b5563;
+}
+
+.fin-quotation-paper .quote-inv2-hright {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.fin-quotation-paper .quote-inv2-title {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.fin-quotation-paper .quote-inv2-ref {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #111827;
+  margin: 5px 0 10px 0;
+  white-space: nowrap;
+}
+
+.fin-quotation-paper .quote-inv2-meta {
+  margin-left: auto;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.fin-quotation-paper .quote-inv2-meta td {
+  padding: 0 0 3px 0;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.fin-quotation-paper .quote-inv2-meta td:first-child {
+  color: #6b7280;
+  padding-right: 12px;
+}
+
+.fin-quotation-paper .quote-inv2-meta td:last-child {
+  font-weight: 600;
+  color: #111827;
+}
+
+/* Watermark — same symbol & treatment as Tax Invoice / Receipt Voucher */
+.fin-quotation-paper .quote-inv2-wm {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.16;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+}
+
+.fin-quotation-paper .quote-inv2-wm img {
+  width: 138px;
+  max-width: 138px;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+/* BILL TO block */
+.fin-quotation-paper .quote-inv2-label {
+  font-size: 0.75rem;
+  color: #6b7280;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.fin-quotation-paper .quote-inv2-client {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #111827;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.fin-quotation-paper .quote-inv2-sub {
+  font-size: 0.82rem;
+  color: #4b5563;
+  line-height: 1.45;
+}
+
+.fin-quotation-paper .quote-inv2-project-label {
+  font-size: 0.82rem;
+  color: #4b5563;
+  font-weight: 600;
+  margin: 8px 0 3px 0;
+}
+
+.fin-quotation-paper .quote-inv2-project {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #111827;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+/* Cover letter */
+.fin-quotation-paper .quote-inv2-letter {
+  margin-top: 5mm;
+  font-size: 0.85rem;
+  color: #4b5563;
+  line-height: 1.55;
+}
+
+.fin-quotation-paper .quote-inv2-letter p {
+  margin: 0 0 2.4mm 0;
+}
+
+.fin-quotation-paper .quote-inv2-letter strong {
+  color: #111827;
+}
+
+.fin-quotation-paper .quote-inv2-offer {
+  font-weight: 800;
+  color: #111827;
+}
+
+.fin-quotation-paper .quote-inv2-offer-words {
+  display: block;
+  font-weight: 600;
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin-top: 1mm;
+}
+
+.fin-quotation-paper .quote-inv2-signoff {
+  margin-top: 3mm;
+}
+
+.fin-quotation-paper .quote-inv2-sign-name {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.fin-quotation-paper .quote-inv2-sign-title {
+  font-size: 0.75rem;
+  color: #4b5563;
+}
+
+/* Section titles */
+.fin-quotation-paper .quote-inv2-section-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #111827;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 1mm 0 3mm 0;
+}
+
+/* Item table — exact invoice line-item format */
+.fin-quotation-paper .quote-inv2-table-wrap {
+  margin: 2mm 0 3mm 0;
+}
+
+.fin-quotation-paper .quote-inv2-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 1.5px solid #111827;
+  font-size: 0.75rem;
+}
+
+.fin-quotation-paper .quote-inv2-table th,
+.fin-quotation-paper .quote-inv2-table td {
+  border: 1px solid #111827;
+  padding: 5px 6px;
+  vertical-align: middle;
+}
+
+.fin-quotation-paper .quote-inv2-table thead th {
+  background: #ffffff;
+  font-weight: 700;
+  text-align: center;
+  font-size: 0.73rem;
+  line-height: 1.25;
+}
+
+.fin-quotation-paper .quote-inv2-ar {
+  font-family: 'Amiri', serif;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.fin-quotation-paper .quote-inv2-banner td {
+  padding: 6px 10px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  text-align: left;
+  letter-spacing: 0.01em;
+}
+
+.fin-quotation-paper .quote-inv2-table td.c {
+  text-align: center;
+}
+
+.fin-quotation-paper .quote-inv2-table td.l {
+  text-align: left;
+}
+
+.fin-quotation-paper .quote-inv2-table td.r {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-quotation-paper .quote-inv2-table td.b {
+  font-weight: 700;
+}
+
+.fin-quotation-paper .quote-inv2-item {
+  font-weight: 700;
+  color: #111827;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.fin-quotation-paper .quote-inv2-item-sub {
+  font-size: 0.7rem;
+  color: #4b5563;
+  line-height: 1.3;
+  margin-top: 0.4mm;
+}
+
+.fin-quotation-paper .quote-inv2-table tfoot td {
+  background: #eaf3ec;
+  font-weight: 700;
+}
+
+.fin-quotation-paper .quote-inv2-table tfoot td.grand {
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+.fin-quotation-paper .quote-inv2-words {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.fin-quotation-paper .quote-inv2-words-text {
+  font-weight: 600;
+  margin-top: 1mm;
+}
+
+/* Notes & contact blocks */
+.fin-quotation-paper .quote-inv2-notes {
+  margin-top: 4mm;
+  font-size: 0.8rem;
+  color: #4b5563;
+  line-height: 1.4;
+}
+
+.fin-quotation-paper .quote-inv2-notes-title {
+  font-weight: 700;
+  color: #111827;
+  font-size: 0.84rem;
+  margin-bottom: 2px;
+}
+
+.fin-quotation-paper .quote-inv2-contact {
+  margin-top: 4mm;
+  font-size: 0.8rem;
+  color: #4b5563;
+  line-height: 1.45;
+}
+
+.fin-quotation-paper .quote-inv2-contact .b {
+  font-weight: 700;
+  color: #111827;
+}
+
+.fin-quotation-paper .quote-inv2-contact a {
+  color: #0284c7;
+  text-decoration: underline;
+}
+
+/* Terms & Conditions */
+.fin-quotation-paper .quote-inv2-clauses {
+  font-size: 0.78rem;
+  color: #111827;
+  line-height: 1.4;
+  column-count: 2;
+  column-gap: 8mm;
+}
+
+.fin-quotation-paper .quote-inv2-clause {
+  break-inside: avoid;
+  page-break-inside: avoid;
+  margin-bottom: 2.2mm;
+}
+
+.fin-quotation-paper .quote-inv2-clause-title {
+  font-weight: 800;
+  color: #111827;
+  margin-bottom: 0.6mm;
+}
+
+.fin-quotation-paper .quote-inv2-clause-text {
+  color: #374151;
+  line-height: 1.38;
+}
+
+/* Signature block */
+.fin-quotation-paper .quote-inv2-signrow {
+  margin-top: auto;
+  padding-top: 5mm;
+  display: flex;
+  justify-content: center;
+}
+
+.fin-quotation-paper .quote-inv2-signcell {
+  text-align: center;
+}
+
+.fin-quotation-paper .quote-inv2-sign-date {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-top: 2.5mm;
+}
+
+/* Footer — invoice style divider + contact text + page number */
+.fin-quotation-paper .quote-inv2-footer {
+  margin-top: auto;
+  padding-top: 3mm;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: #6b7280;
+}
+
+.fin-quotation-paper .quote-inv2-footer-text {
+  flex: 1;
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+.fin-quotation-paper .quote-inv2-footer-page {
+  min-width: 20px;
+  text-align: right;
+  font-weight: 600;
+  color: #9ca3af;
+}
+
+@media print {
+  .fin-document-paper.fin-quotation-paper.fin-doc-page-3 {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+  .fin-quotation-paper .quote-inv2-wm {
+    opacity: 0.16 !important;
+  }
+  .fin-quotation-paper .quote-inv2-table tfoot td,
+  .fin-quotation-paper .quote-inv2-footer {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }
 

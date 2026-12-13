@@ -3720,14 +3720,49 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     return { itemsTotal, adjustment, taxable, vatRate, vatAmount, grandTotal };
   };
   const quotationRowTotal = (it) => quotationRound((Number(it.qty) || 0) * (Number(it.rate) || 0));
-  const quotationFooterHtml = () => `
-    <div class="quote-footer">
-      Tel: +971-25654497 &nbsp;|&nbsp; Abu Dhabi, United Arab Emirates &nbsp;|&nbsp; info@rayan-group.com &nbsp;|&nbsp; www.rayan-group.com
+  // Invoice / Receipt Voucher style footer — thin divider line, contact text + page number
+  const quotationFooterHtml = (pageNo = '') => `
+    <div class="quote-inv2-footer">
+      <div class="quote-inv2-footer-text">Tel: +971-25654497 &nbsp;|&nbsp; Abu Dhabi, United Arab Emirates &nbsp;|&nbsp; info@rayan-group.com &nbsp;|&nbsp; www.rayan-group.com</div>
+      <div class="quote-inv2-footer-page">${escapeHtml(String(pageNo))}</div>
     </div>`;
-  const quotationTopbarHtml = (q) => `
-    <div class="quote-topbar">
-      <div class="quote-ref-pill">Ref# &nbsp;|&nbsp; ${escapeHtml(quotationReference(q))}</div>
-      <img src="/assets/docs/rayan-engineering-header-logo.png" alt="RAYAN ENGINEERING" class="quote-page-logo">
+  // Header identical to Tax Invoice / Receipt Voucher — logo + company + TRN left,
+  // big document title + reference + metadata table right
+  const quotationTopbarHtml = (q, ctx = {}) => `
+    <div class="quote-inv2-header">
+      <div class="quote-inv2-hleft">
+        <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" class="quote-inv2-logo">
+        <div class="quote-inv2-company">RAYAN ENGINEERING AND CONTRACTING LLC SPC</div>
+        <div class="quote-inv2-trn">TRN: 104937380400003</div>
+        ${ctx.verify || ''}
+      </div>
+      <div class="quote-inv2-hright">
+        <div class="quote-inv2-title">QUOTATION</div>
+        <div class="quote-inv2-ref"># ${escapeHtml(quotationReference(q))}</div>
+        <table class="quote-inv2-meta">
+          <tbody>
+            <tr><td>Client :</td><td>${escapeHtml(q.client_name || '—')}</td></tr>
+            <tr><td>Date :</td><td>${escapeHtml(quotationDate(q.date))}</td></tr>
+            <tr><td>Rev. :</td><td>${escapeHtml(q.revision ?? 0)}</td></tr>
+            <tr><td>Validity :</td><td>${escapeHtml(q.validity_period || '30 Days from the date of submission')}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  // Centered Rayan symbol watermark — same as Tax Invoice / Receipt Voucher
+  const quotationWatermarkHtml = () => `
+    <div class="quote-inv2-wm">
+      <img src="/assets/rayan-symbol-engineering.svg" alt="">
+    </div>`;
+  // Shared page wrapper — one paper per page, invoice padding, watermark, header, footer
+  const quotationPaper = (pageNo, q, ctx, contentHtml) => `
+    <div class="fin-document-paper fin-quotation-paper fin-doc-page-${pageNo}">
+      ${quotationWatermarkHtml()}
+      <div class="quote-inv2-body">
+        ${quotationTopbarHtml(q, ctx)}
+        ${contentHtml}
+        ${quotationFooterHtml(pageNo)}
+      </div>
     </div>`;
 
   const quotationQtyFmt = (n) => {
@@ -4826,224 +4861,134 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
   };
 
   // --------------------------------------------------------------------------
-  // 5A. PRINT / PDF — EXACT 4-PAGE COMMERCIAL PROPOSAL FORMAT
+  // 5A. PRINT / PDF — FULL TAX INVOICE / RECEIPT VOUCHER STYLE QUOTATION FORMAT
   // --------------------------------------------------------------------------
-  const buildQuotationPage1 = (q) => {
+  const buildQuotationPage1 = (q, ctx = {}) => {
     const totals = quotationTotals(q);
-    return `
-      <div class="fin-document-paper fin-quotation-paper fin-doc-page-1">
-        <div class="quote-cover">
-          <img src="/assets/docs/quotation-cover.png" alt="Rayan Group — Building Your Vision">
-        </div>
-        <div class="quote-page-body quote-page-1-body">
-          <img class="quote-watermark" src="/assets/docs/rayan-watermark.png" alt="">
-          <div class="quote-main-title">COMMERCIAL PROPOSAL</div>
-          <table class="quote-ref-table">
-            <colgroup>
-              <col style="width:12.5%;"><col style="width:21%;"><col style="width:24%;"><col style="width:42.5%;">
-            </colgroup>
-            <tbody>
-              <tr><th>Client:</th><td colspan="3" class="quote-strong">${escapeHtml(q.client_name || '')}</td></tr>
-              <tr><th>Location:</th><td colspan="3">${escapeHtml(q.location || '')}</td></tr>
-              <tr><th>Project:</th><td colspan="3" class="quote-strong">${escapeHtml(q.project_name || '')}</td></tr>
-              <tr>
-                <th>Contact:</th>
-                <td>${escapeHtml(q.contact_person || '')}</td>
-                <td>Mobile No. ${escapeHtml(q.contact_mobile || '')}</td>
-                <td>${escapeHtml(q.contact_email || '')}</td>
-              </tr>
-              <tr><th>Quotation:</th><td colspan="3" class="quote-strong">Ref# ${escapeHtml(quotationReference(q))}</td></tr>
-              <tr><th>Date:</th><td colspan="3">${escapeHtml(quotationDate(q.date))}</td></tr>
-              <tr><th>Rev.:</th><td colspan="3">${escapeHtml(q.revision ?? 0)}</td></tr>
-            </tbody>
-          </table>
+    const contactBits = [
+      q.contact_person ? `Contact : ${escapeHtml(q.contact_person)}` : '',
+      q.contact_mobile ? `Mobile No. ${escapeHtml(q.contact_mobile)}` : '',
+      q.contact_email ? escapeHtml(q.contact_email) : ''
+    ].filter(Boolean).join(' &nbsp;|&nbsp; ');
+    const content = `
+      <div class="quote-inv2-billto">
+        <div class="quote-inv2-label">BILL TO</div>
+        <div class="quote-inv2-client">${escapeHtml(q.client_name || '')}</div>
+        <div class="quote-inv2-sub">${escapeHtml(q.location || '')}</div>
+        ${contactBits ? `<div class="quote-inv2-sub">${contactBits}</div>` : ''}
+        <div class="quote-inv2-project-label">Project :</div>
+        <div class="quote-inv2-project">${escapeHtml(q.project_name || '')}</div>
+      </div>
 
-          <div class="quote-letter">
-            <p>Dear Valued Client,</p>
-            <p>${escapeHtml(q.letter_intro || '')} <strong>${escapeHtml(quotationProjectLabel(q))}.</strong><br>${escapeHtml(q.letter_offer_line || '')}</p>
-            <p class="quote-offer-total">Commercial proposal for ${quotationAed(totals.grandTotal)}</p>
-            <p>${escapeHtml(q.letter_closing || '')}</p>
-            <p class="quote-signoff">${escapeHtml(q.letter_signoff || 'Sincerely,')}</p>
-          </div>
-
-          ${q.include_stamp !== false ? `<img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp" class="quote-page1-stamp-img">` : ''}
-        </div>
-        ${quotationFooterHtml()}
+      <div class="quote-inv2-letter">
+        <p>Dear Valued Client,</p>
+        <p>${escapeHtml(q.letter_intro || '')} <strong>${escapeHtml(quotationProjectLabel(q))}.</strong><br>${escapeHtml(q.letter_offer_line || '')}</p>
+        <p class="quote-inv2-offer">Commercial proposal for ${quotationAed(totals.grandTotal)}${ctx.words ? `<span class="quote-inv2-offer-words">(${escapeHtml(ctx.words)})</span>` : ''}</p>
+        <p>${escapeHtml(q.letter_closing || '')}</p>
+        <p class="quote-inv2-signoff">${escapeHtml(q.letter_signoff || 'Sincerely,')}</p>
+        <div class="quote-inv2-sign-name">${escapeHtml(q.signatory_name || 'Arshad Alam Shaikh')}</div>
+        <div class="quote-inv2-sign-title">${escapeHtml(q.signatory_designation || 'Chief Executive Officer')}</div>
       </div>`;
+    return quotationPaper(1, q, ctx, content);
   };
 
-  const buildQuotationPage2 = (q) => {
-    const totals = quotationTotals(q);
-    const kv = (label, value, strong = false) => `
-      <tr>
-        <th>${escapeHtml(label)}</th>
-        <td${strong ? ' class="quote-strong"' : ''}>${value}</td>
-      </tr>`;
-    const multi = (value) => `<span class="quote-pre">${escapeHtml(value || '')}</span>`;
-    return `
-      <div class="fin-document-paper fin-quotation-paper fin-doc-page-2">
-        <div class="quote-page-inner">
-          ${quotationTopbarHtml(q)}
-          <div class="quote-page2-content">
-            <div class="quote-section-heading">1. Tender Details</div>
-            <table class="quote-kv-table">
-              <tbody>
-                ${kv('Tender Title', escapeHtml(q.tender_title || '-'))}
-                ${kv('Tender Reference Number', escapeHtml(q.tender_reference_number || '-'))}
-                ${kv('Client/Employer Name', escapeHtml(q.tender_client_name || q.client_name || ''), true)}
-                ${kv('Project Name', escapeHtml(q.tender_project_name || q.project_short || ''), true)}
-                ${kv('Location', escapeHtml(q.tender_location || q.location || ''))}
-                ${kv('Tender Submission Date', escapeHtml(quotationDateShort(q.tender_submission_date || q.date)))}
-              </tbody>
-            </table>
-
-            <div class="quote-section-heading">2. Bidder Details</div>
-            <table class="quote-kv-table">
-              <tbody>
-                ${kv('Company Name', escapeHtml(q.bidder_company_name || ''))}
-                ${kv('Trade License No.', escapeHtml(q.bidder_trade_license || ''))}
-                ${kv('VAT Registration No.', escapeHtml(q.bidder_vat_number || ''))}
-                ${kv('Contact Person', escapeHtml(q.bidder_contact_person || ''))}
-                ${kv('Designation', escapeHtml(q.bidder_designation || ''))}
-                ${kv('Contact Number', escapeHtml(q.bidder_contact_number || ''))}
-                ${kv('Email Address', `<span class="quote-email">${escapeHtml(q.bidder_email || '')}</span>`)}
-              </tbody>
-            </table>
-
-            <div class="quote-section-heading">3. Tender Submission Summary</div>
-            <table class="quote-kv-table">
-              <tbody>
-                ${kv('Total Bid Price (AED)', quotationAed(totals.grandTotal), true)}
-                ${kv('Tender Validity Period', escapeHtml(q.validity_period || ''))}
-                ${kv('Payment Terms Proposed', multi(q.payment_terms))}
-              </tbody>
-            </table>
-
-            <div class="quote-section-heading">4. Declaration</div>
-            <div class="quote-declaration">${escapeHtml(q.declaration || '')}</div>
-
-            <div class="quote-section-heading">5. Authorized Signature</div>
-            <table class="quote-auth-table">
-              <tbody>
-                <tr><th>Authorized Signatory</th><td>${escapeHtml(q.signatory_name || '')}</td></tr>
-                <tr><th>Designation</th><td>${escapeHtml(q.signatory_designation || '')}</td></tr>
-                <tr>
-                  <th>Signature</th>
-                  <td class="quote-auth-sign-cell">
-                    ${q.include_signature !== false ? `<img src="/assets/docs/rayan-signature-official.png" alt="Authorised Signature" class="quote-auth-sign-img">` : '<span class="quote-auth-line">&nbsp;</span>'}
-                    ${q.include_stamp !== false ? `<img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp" class="quote-auth-stamp-img">` : ''}
-                  </td>
-                </tr>
-                <tr><th>Date</th><td>${escapeHtml(quotationDate(q.signatory_date || q.date))}</td></tr>
-                <tr><th>Company Stamp</th><td class="quote-auth-stamp-note">${q.include_stamp !== false ? 'Official round company stamp affixed' : ''}</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        ${quotationFooterHtml()}
-      </div>`;
-  };
-
-  const buildQuotationPage3 = (q) => {
+  const buildQuotationPage2 = (q, ctx = {}) => {
     const totals = quotationTotals(q);
     const items = Array.isArray(q.items) && q.items.length ? q.items : [{ description: 'As per approved scope of works', unit: 'LS', qty: 1, rate: totals.itemsTotal }];
-    return `
-      <div class="fin-document-paper fin-quotation-paper fin-doc-page-3">
-        <div class="quote-page-inner">
-          ${quotationTopbarHtml(q)}
-          <div class="quote-page3-content">
-            <table class="quote-price-table">
-              <colgroup>
-                <col style="width:7%;"><col style="width:55%;"><col style="width:7%;"><col style="width:6%;"><col style="width:8%;"><col style="width:17%;">
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>S.<br>No.</th>
-                  <th>Description</th>
-                  <th>Uom</th>
-                  <th>Qty</th>
-                  <th>Price</th>
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr class="quote-project-row">
-                  <td>a</td>
-                  <td colspan="5">${escapeHtml(q.project_name || '')}</td>
-                </tr>
-                ${items.map((it, idx) => `
-                  <tr class="quote-item-row">
-                    <td class="quote-pt-center">${escapeHtml(it.srl || idx + 1)}</td>
-                    <td class="quote-pt-desc">
-                      <div class="quote-pt-title">${escapeHtml(it.description || '')}</div>
-                      ${it.scope ? `<div class="quote-pt-scope">Scope: ${escapeHtml(it.scope)}</div>` : ''}
-                      ${it.location ? `<div class="quote-pt-location">Location: ${escapeHtml(it.location)}</div>` : ''}
-                    </td>
-                    <td class="quote-pt-center">${escapeHtml(it.unit || '')}</td>
-                    <td class="quote-pt-center">${escapeHtml(quotationQtyFmt(it.qty ?? ''))}</td>
-                    <td class="quote-pt-center quote-pt-bold">${escapeHtml(it.rate ?? '')}</td>
-                    <td class="quote-pt-right quote-pt-bold">${quotationAed(quotationRowTotal(it))}</td>
-                  </tr>`).join('')}
-              </tbody>
-              <tbody>
-                <tr class="quote-total-row">
-                  <td colspan="3" rowspan="4" class="quote-price-contact">
-                    <img class="quote-contact-watermark" src="/assets/docs/rayan-watermark.png" alt="">
-                    <div class="quote-contact-text">${escapeHtml(q.contact_note || '').replace(/\n/g, '<br>')}</div>
-                  </td>
-                  <td class="quote-total-label">Adjustment</td>
-                  <td colspan="2" class="quote-total-value">${quotationAed(totals.adjustment)}</td>
-                </tr>
-                <tr class="quote-total-row">
-                  <td class="quote-total-label">Sub Total</td>
-                  <td colspan="2" class="quote-total-value">${quotationAed(totals.taxable)}</td>
-                </tr>
-                <tr class="quote-total-row">
-                  <td class="quote-total-label">Vat ${escapeHtml(totals.vatRate)}%</td>
-                  <td colspan="2" class="quote-total-value">${quotationAed(totals.vatAmount)}</td>
-                </tr>
-                <tr class="quote-grand-row">
-                  <td class="quote-grand-label">Grand Total</td>
-                  <td colspan="2" class="quote-grand-value">${quotationAed(totals.grandTotal)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          ${q.include_stamp !== false ? `<div class="quote-page3-stamp"><img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp"></div>` : ''}
-        </div>
-        ${quotationFooterHtml()}
+    const content = `
+      <div class="quote-inv2-section-title">Schedule of Prices</div>
+      <div class="quote-inv2-table-wrap">
+        <table class="quote-inv2-table">
+          <colgroup>
+            <col style="width:6%;"><col style="width:46%;"><col style="width:9%;"><col style="width:10%;"><col style="width:13.5%;"><col style="width:15.5%;">
+          </colgroup>
+          <thead>
+            <tr>
+              <th><div>Sr. No.</div><div class="quote-inv2-ar">رقم</div></th>
+              <th style="text-align:left;"><div>Description</div><div class="quote-inv2-ar">وصف</div></th>
+              <th><div>Unit</div><div class="quote-inv2-ar">وحدة</div></th>
+              <th><div>Qty</div><div class="quote-inv2-ar">الكمية</div></th>
+              <th style="text-align:right;"><div>Unit Price</div><div class="quote-inv2-ar">سعر الوحدة</div></th>
+              <th style="text-align:right;"><div>Total Amount</div><div class="quote-inv2-ar">المبلغ الإجمالي</div></th>
+            </tr>
+            <tr class="quote-inv2-banner">
+              <td colspan="6">Quotation For ${escapeHtml(q.project_name || quotationProjectLabel(q))}</td>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map((it, idx) => `
+              <tr>
+                <td class="c">${escapeHtml(it.srl || idx + 1)}</td>
+                <td class="l">
+                  <div class="quote-inv2-item">${escapeHtml(it.description || '')}</div>
+                  ${it.scope ? `<div class="quote-inv2-item-sub">Scope: ${escapeHtml(it.scope)}</div>` : ''}
+                  ${it.location ? `<div class="quote-inv2-item-sub">Location: ${escapeHtml(it.location)}</div>` : ''}
+                </td>
+                <td class="c">${escapeHtml(it.unit || '')}</td>
+                <td class="c">${escapeHtml(quotationQtyFmt(it.qty ?? ''))}</td>
+                <td class="r">${quotationFmt(Number(it.rate) || 0)}</td>
+                <td class="r b">AED ${quotationFmt(quotationRowTotal(it))}</td>
+              </tr>`).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3" rowspan="4" class="quote-inv2-words">
+                <div>Payable Amount :</div>
+                <div class="quote-inv2-words-text">${escapeHtml(ctx.words || '')}</div>
+              </td>
+              <td colspan="2" class="r b">Adjustment</td>
+              <td class="r b">${quotationFmt(totals.adjustment)}</td>
+            </tr>
+            <tr>
+              <td colspan="2" class="r b">Sub-Total</td>
+              <td class="r b">${quotationFmt(totals.taxable)}</td>
+            </tr>
+            <tr>
+              <td colspan="2" class="r b">VAT ${escapeHtml(String(totals.vatRate))}%</td>
+              <td class="r b">${quotationFmt(totals.vatAmount)}</td>
+            </tr>
+            <tr>
+              <td colspan="2" class="r b grand">Grand Total</td>
+              <td class="r b grand">${quotationFmt(totals.grandTotal)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="quote-inv2-notes">
+        <div class="quote-inv2-notes-title">Notes</div>
+        <div>${escapeHtml(q.payment_terms || 'This quotation is valid for 30 days, unit rates firm for 60 days from Project award.')}</div>
+      </div>
+
+      <div class="quote-inv2-contact">
+        <div>Best wishes</div>
+        <div class="b">RAYAN Group Team</div>
+        <div>Abu Dhabi, U.A.E</div>
+        <div>Hotline : +971-25654497</div>
+        <div><a href="mailto:info@rayan-group.com">info@rayan-group.com</a></div>
+        <div><a href="http://rayan-group.com">http://rayan-group.com</a></div>
       </div>`;
+    return quotationPaper(2, q, ctx, content);
   };
 
-  const buildQuotationPage4 = (q) => {
+  const buildQuotationPage3 = (q, ctx = {}) => {
     const clauses = Array.isArray(q.contract_clauses) && q.contract_clauses.length ? q.contract_clauses : DEFAULT_CONTRACT_CLAUSES;
-    return `
-      <div class="fin-document-paper fin-quotation-paper fin-doc-page-4">
-        <div class="quote-page-inner">
-          ${quotationTopbarHtml(q)}
-          <div class="quote-page4-content">
-            <div class="quote-clauses-heading">Contract clauses</div>
-            <div class="quote-clauses-columns">
-              ${clauses.map((clause, idx) => `
-                <div class="quote-clause-block">
-                  <div class="quote-clause-title">${escapeHtml(clause.no || idx + 1)}. ${escapeHtml(clause.title || '')}</div>
-                  <div class="quote-clause-text">${escapeHtml(clause.body || '').replace(/\n/g, '<br>')}</div>
-                </div>`).join('')}
-            </div>
-            <div class="quote-clauses-footer">
-              <div class="quote-company-footer-name">${escapeHtml(q.company_footer_name || 'RAYAN GROUP')}</div>
-              <div class="quote-company-footer-tagline">${escapeHtml(q.company_footer_tagline || 'ENEGINEERING | ENERGY | CONSTRUCTION')}</div>
-              <div class="quote-clauses-sign-row">
-                ${q.include_signature !== false ? `<img src="/assets/docs/rayan-signature-official.png" alt="Authorised Signature" class="quote-signature-img quote-clauses-signature">` : ''}
-                ${q.include_stamp !== false ? `<img src="/assets/docs/rayan-stamp-round.png" alt="Company Stamp" class="quote-stamp-img quote-clauses-stamp">` : ''}
-              </div>
-              <div class="quote-page1-name">${escapeHtml(q.signatory_name || 'Arshad Alam Shaikh')}</div>
-              <div class="quote-page1-title">${escapeHtml(q.signatory_designation || 'Chief Executive Officer')}</div>
-            </div>
-          </div>
+    const content = `
+      <div class="quote-inv2-section-title">Terms &amp; Conditions</div>
+      <div class="quote-inv2-clauses">
+        ${clauses.map((clause, idx) => `
+          <div class="quote-inv2-clause">
+            <div class="quote-inv2-clause-title">${escapeHtml(clause.no || idx + 1)}. ${escapeHtml(clause.title || '')}</div>
+            <div class="quote-inv2-clause-text">${escapeHtml(clause.body || '').replace(/\n/g, '<br>')}</div>
+          </div>`).join('')}
+      </div>
+      <div class="quote-inv2-signrow">
+        <div class="quote-inv2-signcell">
+          ${ctx.signBlock || ''}
+          <div class="quote-inv2-sign-date">Date : ${escapeHtml(quotationDate(q.signatory_date || q.date))}</div>
         </div>
-        ${quotationFooterHtml()}
       </div>`;
+    return quotationPaper(3, q, ctx, content);
   };
 
   proto.openQuotationPrintModal = function (quotationId) {
@@ -5054,6 +4999,21 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
       return;
     }
     const docNo = quotationReference(q);
+    const totals = quotationTotals(q);
+    const ctx = {
+      words: this.formatAmountInWords ? this.formatAmountInWords(totals.grandTotal, 'AED') : '',
+      verify: this.getRayanDynamicVerificationCode ? this.getRayanDynamicVerificationCode({ reference_no: docNo }, 'quotation') : '',
+      signBlock: this.renderSignatureStampBlock ? this.renderSignatureStampBlock({
+        title: 'Authorised Signatory',
+        subtitle: q.signatory_name || 'Arshad Alam Shaikh',
+        sigSrc: '/assets/docs/rayan-signature-official.png',
+        stampSrc: '/assets/docs/rayan-stamp-round.png',
+        showSig: q.include_signature !== false,
+        showStamp: q.include_stamp !== false
+      }) : ''
+    };
+    const page1Html = buildQuotationPage1(q, ctx);
+    ctx.verify = ''; // QR verification block only on the first page (matching invoice behaviour)
     const modalHtml = `
       <div class="fin-doc-modal-backdrop" id="fin-doc-print-modal" data-doc-no="${escapeHtml(docNo)}" data-doc-type="Commercial Proposal">
         <div class="fin-doc-toolbar" style="height:auto; min-height:56px; flex-wrap:wrap; padding:0.6rem 1rem; gap:0.65rem;">
@@ -5080,10 +5040,9 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
           </div>
         </div>
         <div class="fin-doc-viewport">
-          ${buildQuotationPage1(q)}
-          ${buildQuotationPage2(q)}
-          ${buildQuotationPage3(q)}
-          ${buildQuotationPage4(q)}
+          ${page1Html}
+          ${buildQuotationPage2(q, ctx)}
+          ${buildQuotationPage3(q, ctx)}
         </div>
       </div>`;
 
@@ -5137,7 +5096,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
   <meta charset="UTF-8">
   <title>${escapeHtml(this.sanitizeFilename ? this.sanitizeFilename(quotationReference(q)) : quotationReference(q))} - Commercial Proposal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Poppins:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Poppins:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <style>
 ${collectedCss}
     * { box-sizing: border-box; }
