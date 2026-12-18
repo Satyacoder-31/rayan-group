@@ -1006,11 +1006,11 @@ class FinanceApp {
         inv.status = 'unpaid';
       }
     } else {
-      // Credit notes take precedence over partial payments: an invoice with a
-      // remaining balance and any credited amount shows as "Partially Credited"
-      // (even if partially paid). Otherwise any invoice with a balance is
-      // "Unpaid" - there is no separate "Partially Paid" status.
-      if (credited > 0) {
+      // "Partially Credited" = value already applied (payments received and/or
+      // credit notes) but a balance is still left. There is no separate
+      // "Partially Paid" status. These invoices also appear under the
+      // "Unpaid" filter since money is still outstanding.
+      if (paid > 0 || credited > 0) {
         inv.status = 'partially_credited';
       } else if (inv.status !== 'draft') {
         inv.status = 'unpaid';
@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v211';
+    const CURRENT_DB_VERSION = 'v2026_clean_v212';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -2854,7 +2854,7 @@ class FinanceApp {
             if (inv.balance_due <= 0.01) {
               inv.status = 'paid';
             } else {
-              inv.status = 'unpaid';
+              inv.status = 'partially_credited';
             }
           }
         });
@@ -7668,11 +7668,12 @@ class FinanceApp {
         const matchQ = (inv.invoice_no || '').toLowerCase().includes(q) ||
           (inv.customer_name || '').toLowerCase().includes(q) ||
           trnText.includes(q);
-        // 'unpaid' also sweeps in invoices that still carry a legacy
-        // 'partially_paid' status in stored data; 'partially_credited' also
-        // picks up legacy 'partially_paid' records that had credit notes.
+        // 'unpaid' also includes invoices carrying the 'partially_credited'
+        // status (paid but with balance left), plus legacy 'partially_paid'
+        // records in stored data. 'partially_credited' also picks up legacy
+        // 'partially_paid' records.
         const matchSt = st === 'all' || inv.status === st ||
-          (st === 'unpaid' && inv.status === 'partially_paid') ||
+          (st === 'unpaid' && (inv.status === 'partially_credited' || inv.status === 'partially_paid')) ||
           (st === 'partially_credited' && inv.status === 'partially_paid');
         return matchQ && matchSt;
       });
