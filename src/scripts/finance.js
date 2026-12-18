@@ -1006,9 +1006,11 @@ class FinanceApp {
         inv.status = 'unpaid';
       }
     } else {
-      if (paid > 0) {
-        inv.status = 'partially_paid';
-      } else if (credited > 0) {
+      // Credit notes take precedence over partial payments: an invoice with a
+      // remaining balance and any credited amount shows as "Partially Credited"
+      // (even if partially paid). Otherwise any invoice with a balance is
+      // "Unpaid" - there is no separate "Partially Paid" status.
+      if (credited > 0) {
         inv.status = 'partially_credited';
       } else if (inv.status !== 'draft') {
         inv.status = 'unpaid';
@@ -1516,7 +1518,7 @@ class FinanceApp {
       inv44015.grand_total = 67784.14;
       inv44015.amount_paid = 50000.00;
       inv44015.balance_due = 17784.14;
-      inv44015.status = 'partially_paid';
+      inv44015.status = 'unpaid';
       inv44015.amount_in_words = 'Sixty Seven Thousand Seven Hundred Eighty Four and Fourteen Fils AED Only.';
       if (Array.isArray(inv44015.line_items)) {
         inv44015.line_items.forEach(li => {
@@ -2624,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v210';
+    const CURRENT_DB_VERSION = 'v2026_clean_v211';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -2852,7 +2854,7 @@ class FinanceApp {
             if (inv.balance_due <= 0.01) {
               inv.status = 'paid';
             } else {
-              inv.status = 'partially_paid';
+              inv.status = 'unpaid';
             }
           }
         });
@@ -7590,7 +7592,6 @@ class FinanceApp {
             <option value="all">All Statuses</option>
             <option value="unpaid">Unpaid</option>
             <option value="paid">Paid</option>
-            <option value="partially_paid">Partially Paid</option>
             <option value="credited">Credited (Cr Note)</option>
             <option value="partially_credited">Partially Credited</option>
             <option value="issued">Issued</option>
@@ -7667,7 +7668,12 @@ class FinanceApp {
         const matchQ = (inv.invoice_no || '').toLowerCase().includes(q) ||
           (inv.customer_name || '').toLowerCase().includes(q) ||
           trnText.includes(q);
-        const matchSt = st === 'all' || inv.status === st;
+        // 'unpaid' also sweeps in invoices that still carry a legacy
+        // 'partially_paid' status in stored data; 'partially_credited' also
+        // picks up legacy 'partially_paid' records that had credit notes.
+        const matchSt = st === 'all' || inv.status === st ||
+          (st === 'unpaid' && inv.status === 'partially_paid') ||
+          (st === 'partially_credited' && inv.status === 'partially_paid');
         return matchQ && matchSt;
       });
       const sorted = this.sortInvoices(filtered, sMode);
