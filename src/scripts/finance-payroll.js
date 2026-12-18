@@ -3622,7 +3622,7 @@ export function registerPayrollModules(FinanceApp) {
                 </div>
                 <div class="fin-form-group" style="margin-bottom:0;">
                   <label class="fin-field-label">Transaction / Cheque Reference</label>
-                  <input type="text" name="reference_notes" class="fin-form-input" value="${escapeHtml(slip?.reference_notes || `SAL-${targetMonth.replace(/\s+/g, '')}-${targetEmp?.employee_no || 'EMP'}`)}" placeholder="e.g. TXN-100234">
+                  <input type="text" name="reference_notes" class="fin-form-input" value="${escapeHtml(slip?.payout_reference || slip?.reference_notes || `SAL-${targetMonth.replace(/\s+/g, '')}-${targetEmp?.employee_no || 'EMP'}`)}" placeholder="e.g. TXN-100234">
                 </div>
               </div>
             </div>
@@ -4047,6 +4047,7 @@ export function registerPayrollModules(FinanceApp) {
       payment_source_id: sourceId,
       payment_source_name: sourceName,
       payout_reference: payRef,
+      reference_notes: payRef,
       project_id: prjId,
       project_name: prj ? prj.name : 'Corporate / General Overhead',
       updated_at: new Date().toISOString()
@@ -4369,6 +4370,7 @@ export function registerPayrollModules(FinanceApp) {
     slip.payment_source_id = sourceId;
     slip.payment_source_name = sourceName;
     slip.payout_reference = payRef;
+    slip.reference_notes = payRef;
     slip.pay_method = sourceType === 'cash' ? `${sourceName} / Cash` : `${sourceName} (Wire)`;
     slip.transferred_amount = netAmt;
     slip.updated_at = new Date().toISOString();

@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v212';
+    const CURRENT_DB_VERSION = 'v2026_clean_v213';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -28432,6 +28432,7 @@ Scope of Work & Technical Execution:
     const amountVal = Number(v.amount || 0);
     const formattedAmount = this.formatCurrency(amountVal);
     const amountInWords = this.formatAmountInWords(amountVal, curr);
+    const cashDocNo = v.voucher_no || v.id || 'CV-44001';
 
     const modalHtml = `
       <div class="fin-doc-modal-backdrop" id="fin-doc-print-modal" data-doc-no="${escapeHtml(cashDocNo)}" data-doc-type="Cash Voucher">
