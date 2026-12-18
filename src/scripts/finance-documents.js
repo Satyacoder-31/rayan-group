@@ -3896,7 +3896,24 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     return units.map(unit => `<option value="${unit}" ${unit.toLowerCase() === sel ? 'selected' : ''}>${unit}</option>`).join('');
   };
 
-  const quotationCatalogOptionsHtml = (dbItems = []) => {
+  const findQuotationCatalogItem = (name, dbItems = []) => {
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return null;
+    const all = [
+      ...QUOTATION_ITEM_CATALOG,
+      ...(Array.isArray(dbItems) ? dbItems : []).map(item => ({
+        name: item.name || item.description || '',
+        description: item.description || item.name || '',
+        scope: '',
+        location: '',
+        unit: item.uom || item.unit || 'Sqm',
+        rate: Number(item.sales_price ?? item.rate ?? 0) || 0
+      }))
+    ];
+    return all.find(item => String(item.name || '').trim().toLowerCase() === key) || null;
+  };
+
+  const quotationCatalogDatalistHtml = (dbItems = []) => {
     const catalog = [...QUOTATION_ITEM_CATALOG];
     const seen = new Set(catalog.map(item => String(item.name || '').toLowerCase()));
     (Array.isArray(dbItems) ? dbItems : []).forEach(item => {
@@ -3904,44 +3921,19 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
       const name = item.name || item.description || '';
       if (!name || seen.has(String(name).toLowerCase())) return;
       seen.add(String(name).toLowerCase());
-      catalog.push({
-        category: 'Saved Inventory / Catalog',
-        name,
-        description: item.description || name,
-        scope: '',
-        location: '',
-        unit: item.uom || item.unit || 'Sqm',
-        rate: Number(item.sales_price ?? item.rate ?? 0) || 0
-      });
+      catalog.push({ name });
     });
-
-    const groups = new Map();
-    catalog.forEach(item => {
-      if (!groups.has(item.category)) groups.set(item.category, []);
-      groups.get(item.category).push(item);
-    });
-
-    let html = '<option value="">— Select catalog item —</option>';
-    groups.forEach((groupItems, category) => {
-      html += `<optgroup label="${escapeHtml(category)}">`;
-      groupItems.forEach(item => {
-        html += `<option value="${escapeHtml(item.name)}" data-desc="${escapeHtml(item.description || '')}" data-scope="${escapeHtml(item.scope || '')}" data-location="${escapeHtml(item.location || '')}" data-unit="${escapeHtml(item.unit || 'Sqm')}" data-rate="${escapeHtml(item.rate ?? '')}">${escapeHtml(item.name)}</option>`;
-      });
-      html += '</optgroup>';
-    });
-    return html;
+    return catalog.map(item => `<option value="${escapeHtml(item.name)}"></option>`).join('');
   };
 
-  const quotationItemRowHtml = (item, idx, catalogOptions = '') => {
+  const quotationItemRowHtml = (item, idx) => {
     const it = item || {};
     const unit = it.unit || 'Sqm';
     return `
       <tr class="quo-item-row">
         <td style="padding:0.45rem 0.5rem; text-align:center; color:#94a3b8; font-weight:700; font-size:0.78rem;">${idx + 1}</td>
         <td style="padding:0.45rem 0.5rem;">
-          <select class="fin-form-input quo-item-catalog" data-catalog-name="${escapeHtml(it.catalog_name || '')}" style="width:100%; font-size:0.74rem; margin-bottom:3px;">
-            ${catalogOptions}
-          </select>
+          <input type="text" class="fin-form-input quo-item-catalog" list="quo-catalog-list" value="${escapeHtml(it.catalog_name || '')}" placeholder="Item name — type manually (catalog suggestions appear as you type)" autocomplete="off" style="width:100%; font-size:0.8rem; font-weight:600; margin-bottom:3px;">
           <input type="text" class="fin-form-input quo-item-desc" value="${escapeHtml(it.description || '')}" placeholder="Item description / custom scope" style="width:100%; font-size:0.8rem; margin-bottom:3px;">
           <input type="text" class="fin-form-input quo-item-scope" value="${escapeHtml(it.scope || '')}" placeholder="Scope of works" style="width:100%; font-size:0.76rem; margin-bottom:3px;">
           <input type="text" class="fin-form-input quo-item-location" value="${escapeHtml(it.location || '')}" placeholder="Location / area" style="width:100%; font-size:0.76rem;">
@@ -4231,7 +4223,6 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     const items = Array.isArray(q.items) && q.items.length ? q.items : [{ srl: '1', catalog_name: '', description: '', scope: '', location: '', unit: 'Sqm', qty: 1, rate: 0 }];
     const clauses = Array.isArray(q.contract_clauses) && q.contract_clauses.length ? q.contract_clauses : DEFAULT_CONTRACT_CLAUSES;
     const totals = quotationTotals(q);
-    const catalogOptions = quotationCatalogOptionsHtml(this.db?.items || []);
 
     const modalHtml = `
       <div class="fin-modal-backdrop open" id="modal-quotation-edit">
@@ -4457,7 +4448,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
                   <thead>
                     <tr>
                       <th style="padding:0.7rem 0.5rem; width:4%; text-align:center;">#</th>
-                      <th style="padding:0.7rem 0.5rem; width:44%;">Catalog / Description / Scope / Location</th>
+                      <th style="padding:0.7rem 0.5rem; width:44%;">Item Name / Description / Scope / Location</th>
                       <th style="padding:0.7rem 0.5rem; width:10%; text-align:center;">Uom</th>
                       <th style="padding:0.7rem 0.5rem; width:12%; text-align:right;">Qty</th>
                       <th style="padding:0.7rem 0.5rem; width:12%; text-align:right;">Rate</th>
@@ -4466,13 +4457,14 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
                     </tr>
                   </thead>
                   <tbody id="quo-items-body">
-                    ${items.map((it, idx) => quotationItemRowHtml(it, idx, catalogOptions)).join('')}
+                    ${items.map((it, idx) => quotationItemRowHtml(it, idx)).join('')}
                   </tbody>
                 </table>
+                <datalist id="quo-catalog-list">${quotationCatalogDatalistHtml(this.db?.items || [])}</datalist>
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:0.5rem 1.2rem; margin-top:0.55rem; font-size:0.72rem; color:#94a3b8;">
-                <span>💡 Pick a catalog item to auto-fill scope, unit and rate.</span>
-                <span>✏️ Quantities and rates remain fully editable.</span>
+                <span>✏️ Type item names manually — matching catalog suggestions appear as you type.</span>
+                <span>💡 If a typed name matches a catalog item, description, unit and rate auto-fill (only empty fields).</span>
               </div>
               <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0.85rem; margin-top:1rem;">
                 <div class="fin-form-group" style="margin-bottom:0;">
@@ -4591,14 +4583,14 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
         const itemRows = Array.from(document.querySelectorAll('#quo-items-body .quo-item-row'));
         const items = itemRows.map((row, idx) => ({
           srl: String(idx + 1),
-          catalog_name: row.querySelector('.quo-item-catalog')?.value || '',
+          catalog_name: row.querySelector('.quo-item-catalog')?.value.trim() || '',
           description: row.querySelector('.quo-item-desc')?.value.trim() || '',
           scope: row.querySelector('.quo-item-scope')?.value.trim() || '',
           location: row.querySelector('.quo-item-location')?.value.trim() || '',
           unit: row.querySelector('.quo-item-unit')?.value.trim() || 'Sqm',
           qty: parseFloat(row.querySelector('.quo-item-qty')?.value) || 0,
           rate: parseFloat(row.querySelector('.quo-item-rate')?.value) || 0
-        })).filter(it => it.description);
+        })).filter(it => it.description || it.scope || it.location || it.catalog_name || Number(it.rate) > 0);
 
         const clauseRows = Array.from(document.querySelectorAll('#quo-clauses-body .quo-clause-row'));
         const clauses = clauseRows.map((row, idx) => ({
@@ -4672,7 +4664,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
 
         this.closeModal('modal-quotation-edit');
         this.renderActiveTab();
-        this.showNotification(`Quotation ${updated.quotation_no} saved successfully.`, 'success');
+        this.showNotification(`Quotation ${updated.quotation_no} saved with ${items.length} line item(s).`, 'success');
         await this.syncApi('save_quotation', { quotation: updated });
       };
     }
@@ -4682,9 +4674,8 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     const tbody = document.getElementById('quo-items-body');
     if (!tbody) return;
     const count = tbody.querySelectorAll('.quo-item-row').length;
-    const catalogOptions = quotationCatalogOptionsHtml(this.db?.items || []);
     const wrapper = document.createElement('tbody');
-    wrapper.innerHTML = quotationItemRowHtml({ catalog_name: '', unit: 'Sqm', qty: 1, rate: 0 }, count, catalogOptions).trim();
+    wrapper.innerHTML = quotationItemRowHtml({ catalog_name: '', unit: 'Sqm', qty: 1, rate: 0 }, count).trim();
     const row = wrapper.firstElementChild;
     if (row) {
       tbody.appendChild(row);
@@ -4697,8 +4688,8 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     if (!row) return;
     const catalog = row.querySelector('.quo-item-catalog');
     if (catalog) {
-      const selectedName = catalog.dataset.catalogName || '';
-      if (selectedName) catalog.value = selectedName;
+      // Fires when the user finishes typing / picks a suggestion: if the typed
+      // name matches a catalog entry, prefill only the still-empty fields.
       catalog.onchange = () => this.applyQuotationCatalogSelection(row);
     }
     row.querySelectorAll('.quo-item-unit').forEach(el => {
@@ -4711,24 +4702,26 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
   };
 
   proto.applyQuotationCatalogSelection = function (row) {
-    const select = row?.querySelector('.quo-item-catalog');
-    const opt = select?.selectedOptions?.[0];
-    if (!opt || !opt.value) return;
+    const input = row?.querySelector('.quo-item-catalog');
+    const name = (input?.value || '').trim();
+    if (!name) return;
+    const match = findQuotationCatalogItem(name, this.db?.items || []);
+    if (!match) return; // Pure manual entry — keep exactly what the user typed
     const desc = row.querySelector('.quo-item-desc');
-    if (desc) desc.value = opt.dataset.desc || opt.value;
+    if (desc && !desc.value.trim()) desc.value = match.description || name;
     const scope = row.querySelector('.quo-item-scope');
-    if (scope) scope.value = opt.dataset.scope || '';
+    if (scope && !scope.value.trim()) scope.value = match.scope || '';
     const location = row.querySelector('.quo-item-location');
-    if (location) location.value = opt.dataset.location || '';
+    if (location && !location.value.trim()) location.value = match.location || '';
     const rate = row.querySelector('.quo-item-rate');
-    if (rate) rate.value = opt.dataset.rate || '0';
+    if (rate && !(parseFloat(rate.value) > 0)) rate.value = match.rate || '0';
     const qty = row.querySelector('.quo-item-qty');
-    if (qty) qty.value = '1';
+    if (qty && !(parseFloat(qty.value) > 0)) qty.value = '1';
     const unitSelect = row.querySelector('.quo-item-unit');
     if (unitSelect) {
-      const targetUnit = opt.dataset.unit || 'Sqm';
-      const match = Array.from(unitSelect.options).find(o => o.value.toLowerCase() === targetUnit.toLowerCase());
-      if (match) unitSelect.value = match.value;
+      const targetUnit = match.unit || 'Sqm';
+      const match2 = Array.from(unitSelect.options).find(o => o.value.toLowerCase() === targetUnit.toLowerCase());
+      if (match2) unitSelect.value = match2.value;
     }
     this.updateQuotationTotalsPreview();
   };
