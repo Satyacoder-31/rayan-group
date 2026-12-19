@@ -3627,6 +3627,37 @@ export function registerPayrollModules(FinanceApp) {
               </div>
             </div>
 
+            <!-- Card 5: Pay Slip Bank Details (printed on PDF) -->
+            <div class="fin-form-section-card">
+              <div class="fin-form-section-header">
+                <div class="fin-form-section-title" style="color:#a78bfa;">
+                  <span>🏦</span>
+                  <span>4. Pay Slip Bank Details (printed on PDF)</span>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:0.75rem;">
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-field-label">Bank Name</label>
+                  <input type="text" name="slip_bank_name" id="fin-rec-bank-name" class="fin-form-input" value="${escapeHtml(slip?.bank_name ?? targetEmp?.bank_name ?? '')}" placeholder="e.g. Emirates NBD Bank PJSC">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-field-label">Swift / IFSC</label>
+                  <input type="text" name="slip_swift" id="fin-rec-bank-swift" class="fin-form-input" value="${escapeHtml(slip?.swift ?? targetEmp?.swift ?? '')}" placeholder="e.g. EBILAEADXXX">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-field-label">IBAN</label>
+                  <input type="text" name="slip_iban" id="fin-rec-bank-iban" class="fin-form-input" value="${escapeHtml(slip?.iban ?? targetEmp?.iban ?? '')}" placeholder="e.g. AE860260001015934645101" style="font-family:monospace;">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-field-label">Account Number</label>
+                  <input type="text" name="slip_account_no" id="fin-rec-bank-acc" class="fin-form-input" value="${escapeHtml(slip?.account_no ?? targetEmp?.account_no ?? '')}" placeholder="e.g. 1015934645101" style="font-family:monospace;">
+                </div>
+              </div>
+              <div style="margin-top:0.5rem; font-size:0.7rem; color:#94a3b8;">
+                ✏️ These appear in the <strong>Payment Details</strong> block of the pay slip PDF. Add, edit or clear them per pay slip — values you enter are also saved to the employee profile for future slips. Leave blank to keep the field empty on the PDF.
+              </div>
+            </div>
+
             <!-- Footer Actions -->
             <div class="fin-modal-footer" style="padding:1.15rem 0 0 0; background:transparent; border-top:1px solid rgba(255,255,255,0.08); margin-top:0.5rem;">
               <button type="button" class="fin-btn-secondary" onclick="window.finApp.closeRecordEmployeePaymentModal()">Cancel</button>
@@ -4001,6 +4032,12 @@ export function registerPayrollModules(FinanceApp) {
     const slipNo = userSlipNo || `PS${periodLabel.replace(/\s+/g, '')}/${emp ? emp.employee_no : 'EN'}`;
     const payRef = (formData.get('payout_reference') || formData.get('reference_notes') || '').trim() || `TXN-PAYROLL-${payDate.replace(/-/g, '')}-${emp ? emp.employee_no : 'EN'}`;
 
+    // Pay Slip bank details (printed on the PDF) — editable per slip
+    const slipBankName = (formData.get('slip_bank_name') || '').trim();
+    const slipSwift = (formData.get('slip_swift') || '').trim();
+    const slipIban = (formData.get('slip_iban') || '').trim();
+    const slipAccountNo = (formData.get('slip_account_no') || '').trim();
+
     const slipObj = {
       id: slipId,
       slip_no: slipNo,
@@ -4033,10 +4070,10 @@ export function registerPayrollModules(FinanceApp) {
         { date: payDate, element_name: 'Consolidated Allowance', element_type: 'Standard Earnings', remark: 'Site Transport & Perks', hrs: '', amount: cons },
         ...(ot > 0 ? [{ date: payDate, element_name: 'Normal Overtime', element_type: 'Standard Earnings', remark: 'Approved Site Overtime', hrs: otHrs || '10', amount: ot }] : [])
       ],
-      bank_name: emp ? (emp.bank_name || 'Emirates NBD Bank PJSC') : 'Emirates NBD Bank PJSC',
-      swift: emp ? (emp.swift || 'EBILAEADXXX') : 'EBILAEADXXX',
-      iban: emp ? (emp.iban || '') : '',
-      account_no: emp ? (emp.account_no || '') : '',
+      bank_name: slipBankName || (emp ? (emp.bank_name || '') : ''),
+      swift: slipSwift || (emp ? (emp.swift || '') : ''),
+      iban: slipIban || (emp ? (emp.iban || '') : ''),
+      account_no: slipAccountNo || (emp ? (emp.account_no || '') : ''),
       pay_method: (sourceType === 'cash') ? 'RAYAN E-Wallets / Cash' : (emp ? (emp.default_pay_method || 'AED RAYAN GROUP Host To Host') : 'AED RAYAN GROUP Host To Host'),
       transferred_amount: netPay,
       status: status,
@@ -4062,6 +4099,15 @@ export function registerPayrollModules(FinanceApp) {
       this.db.payroll[idx] = { ...this.db.payroll[idx], ...slipObj };
     } else {
       this.db.payroll.unshift(slipObj);
+    }
+
+    // Persist bank detail corrections back to the employee profile so future
+    // pay slips inherit them (only fields the user actually filled)
+    if (emp) {
+      if (slipBankName) emp.bank_name = slipBankName;
+      if (slipSwift) emp.swift = slipSwift;
+      if (slipIban) emp.iban = slipIban;
+      if (slipAccountNo) emp.account_no = slipAccountNo;
     }
 
     // Reconcile or clear Cash Voucher / Bank Transfer ledger entries and recalculate balances
@@ -4886,21 +4932,21 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; width:18%; font-weight:600; color:#475569; background:#f8fafc;">Bank Name</td>
                       <td style="padding:4px 8px; width:34%; font-weight:700; color:#111827;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.bank_name || 'Emirates NBD Bank PJSC')}</span>
+                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.bank_name || '—')}</span>
                       </td>
                       <td style="padding:4px 8px; width:18%; font-weight:600; color:#475569; background:#f8fafc;">Swift/IFSC</td>
                       <td style="padding:4px 8px; width:30%; font-weight:700; color:#111827;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.swift || 'EBILAEADXXX')}</span>
+                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.swift || '—')}</span>
                       </td>
                     </tr>
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">IBAN No.</td>
                       <td style="padding:4px 8px; font-weight:700; color:#0284c7; font-family:monospace;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.iban || 'AE860260001015934645101')}</span>
+                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.iban || '—')}</span>
                       </td>
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Account No.</td>
                       <td style="padding:4px 8px; font-weight:700; color:#111827; font-family:monospace;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.account_no || 'AE860260001015934645101')}</span>
+                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.account_no || '—')}</span>
                       </td>
                     </tr>
                     <tr>
