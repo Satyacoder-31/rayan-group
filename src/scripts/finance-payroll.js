@@ -4731,6 +4731,9 @@ export function registerPayrollModules(FinanceApp) {
             <button type="button" class="fin-btn-print-action" onclick="window.finApp.closeDocPrintModal(); window.finApp.openPayslipModal('${slip.id}')" style="color:#f59e0b; border-color:rgba(245,158,11,0.4);">
               <span>✏️</span> Edit Pay Slip (Form)
             </button>
+            <button type="button" class="fin-btn-print-action" onclick="window.finApp.savePayslipEditedFields('${slip.id}')" style="color:#10b981; border-color:rgba(16,185,129,0.45); font-weight:700;">
+              <span>💾</span> Save Edits to Slip
+            </button>
             <button type="button" class="fin-btn-print-primary" onclick="window.finApp ? window.finApp.printDocument() : window.print()">
               <span>🖨️</span> Print / Save as PDF
             </button>
@@ -4777,11 +4780,11 @@ export function registerPayrollModules(FinanceApp) {
 
                 <!-- Column 3: Metadata -->
                 <div style="text-align:right; justify-self:end;">
-                  <div style="font-size:0.92rem; font-weight:800; color:#0284c7; font-family:monospace; margin-bottom:2px;" contenteditable="true" spellcheck="false" title="Click to edit slip no">
+                  <div style="font-size:0.92rem; font-weight:800; color:#0284c7; font-family:monospace; margin-bottom:2px;" contenteditable="true" spellcheck="false" data-ps-field="slip_no" title="Click to edit slip no">
                     ${escapeHtml(slip.slip_no || 'PSJune 2026/EN12001')}
                   </div>
                   <div style="font-size:0.80rem; font-weight:700; color:#111827; margin-bottom:4px;">
-                    Period: <span contenteditable="true" spellcheck="false" title="Click to edit month">${escapeHtml(slip.month_year || 'Jun-26')}</span>
+                    Period: <span contenteditable="true" spellcheck="false" data-ps-field="month_year" title="Click to edit month">${escapeHtml(slip.month_year || 'Jun-26')}</span>
                   </div>
                   <div style="margin-bottom:5px;">
                     <span style="background:rgba(16,185,129,0.12); color:#059669; border:1px solid rgba(16,185,129,0.3); padding:2px 8px; border-radius:4px; font-weight:800; font-size:0.68rem; letter-spacing:0.04em;">
@@ -4791,11 +4794,11 @@ export function registerPayrollModules(FinanceApp) {
                   <table style="margin-left:auto; font-size:0.74rem; color:#4b5563; border-collapse:collapse; text-align:right; white-space:nowrap;">
                     <tr>
                       <td style="padding:1px 6px; color:#6b7280;">Printed Date :</td>
-                      <td style="padding:1px 0 1px 6px; font-weight:700; color:#111827;" contenteditable="true" spellcheck="false" title="Click to edit date">${escapeHtml(slip.printed_date || '10-Jul-26')}</td>
+                      <td style="padding:1px 0 1px 6px; font-weight:700; color:#111827;" contenteditable="true" spellcheck="false" data-ps-field="printed_date" title="Click to edit date">${escapeHtml(slip.printed_date || '10-Jul-26')}</td>
                     </tr>
                     <tr>
                       <td style="padding:1px 6px; color:#6b7280;">Currency :</td>
-                      <td style="padding:1px 0 1px 6px; font-weight:700; color:#0284c7;" contenteditable="true" spellcheck="false" title="Click to edit currency">${escapeHtml(slip.currency || 'AED')}</td>
+                      <td style="padding:1px 0 1px 6px; font-weight:700; color:#0284c7;" contenteditable="true" spellcheck="false" data-ps-field="currency" title="Click to edit currency">${escapeHtml(slip.currency || 'AED')}</td>
                     </tr>
                   </table>
                 </div>
@@ -4822,26 +4825,26 @@ export function registerPayrollModules(FinanceApp) {
                   <tbody>
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; width:16%; font-weight:600; color:#475569; background:#f8fafc;">Employee No.</td>
-                      <td style="padding:4px 8px; width:20%; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.employee_no || 'EN12001')}</span></td>
+                      <td style="padding:4px 8px; width:20%; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false" data-ps-field="employee_no" title="Click to edit">${escapeHtml(slip.employee_no || 'EN12001')}</span></td>
                       <td style="padding:4px 8px; width:16%; font-weight:600; color:#475569; background:#f8fafc;">Date Of Appt.</td>
-                      <td style="padding:4px 8px; width:20%; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.date_of_appointment || '2025-08-07')}</span></td>
+                      <td style="padding:4px 8px; width:20%; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false" data-ps-field="date_of_appointment" title="Click to edit">${escapeHtml(slip.date_of_appointment || '2025-08-07')}</span></td>
                       <td style="padding:4px 8px; width:12%; font-weight:600; color:#475569; background:#f8fafc;">Currency</td>
-                      <td style="padding:4px 8px; width:16%; font-weight:700; color:#0284c7;"><span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.currency || 'AED')}</span></td>
+                      <td style="padding:4px 8px; width:16%; font-weight:700; color:#0284c7;"><span contenteditable="true" spellcheck="false" data-ps-field="currency" title="Click to edit">${escapeHtml(slip.currency || 'AED')}</span></td>
                     </tr>
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Employee Name</td>
                       <td colspan="5" style="padding:4px 8px; font-weight:800; color:#111827; font-size:0.78rem;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit employee name">${escapeHtml(slip.employee_name || 'Bakhteyar Alam Mokhtar Ahmad')}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="employee_name" title="Click to edit employee name">${escapeHtml(slip.employee_name || 'Bakhteyar Alam Mokhtar Ahmad')}</span>
                       </td>
                     </tr>
                     <tr>
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Position</td>
                       <td colspan="2" style="padding:4px 8px; font-weight:700; color:#111827;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit position">${escapeHtml(slip.position || 'Civil Engineer')}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="position" title="Click to edit position">${escapeHtml(slip.position || 'Civil Engineer')}</span>
                       </td>
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Department</td>
                       <td colspan="2" style="padding:4px 8px; font-weight:700; color:#111827;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit department">${escapeHtml(slip.department || 'Rayan Engineering')}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="department" title="Click to edit department">${escapeHtml(slip.department || 'Rayan Engineering')}</span>
                       </td>
                     </tr>
                   </tbody>
@@ -4871,7 +4874,7 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; color:#334155;">Basic Salary</td>
                       <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827; border-right:1px solid #cbd5e1;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${formatMoney(slip.basic_salary || basicVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="basic_salary" title="Click to edit">${formatMoney(slip.basic_salary || basicVal, curr)}</span>
                       </td>
                       <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${slip.advance_deduction > 0 ? 'Salary Advance' : ''}</span></td>
                       <td style="padding:4px 8px; text-align:right; color:#dc2626;"><span contenteditable="true" spellcheck="false">${slip.advance_deduction > 0 ? formatMoney(slip.advance_deduction, curr) : ''}</span></td>
@@ -4879,7 +4882,7 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; color:#334155;">Accommodation Allowance</td>
                       <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827; border-right:1px solid #cbd5e1;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${formatMoney(slip.accommodation_allowance || accVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="accommodation_allowance" title="Click to edit">${formatMoney(slip.accommodation_allowance || accVal, curr)}</span>
                       </td>
                       <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${slip.absence_deduction > 0 ? 'Absence / Leave' : ''}</span></td>
                       <td style="padding:4px 8px; text-align:right; color:#dc2626;"><span contenteditable="true" spellcheck="false">${slip.absence_deduction > 0 ? formatMoney(slip.absence_deduction, curr) : ''}</span></td>
@@ -4887,7 +4890,7 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; color:#334155;">Consolidated Allowance</td>
                       <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827; border-right:1px solid #cbd5e1;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${formatMoney(slip.consolidated_allowance || consVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="consolidated_allowance" title="Click to edit">${formatMoney(slip.consolidated_allowance || consVal, curr)}</span>
                       </td>
                       <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${slip.loan_deduction > 0 ? 'Loan / Penalties' : ''}</span></td>
                       <td style="padding:4px 8px; text-align:right; color:#dc2626;"><span contenteditable="true" spellcheck="false">${slip.loan_deduction > 0 ? formatMoney(slip.loan_deduction, curr) : ''}</span></td>
@@ -4895,7 +4898,7 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; color:#334155;">Normal Overtime</td>
                       <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827; border-right:1px solid #cbd5e1;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${formatMoney(slip.normal_overtime || otVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="normal_overtime" title="Click to edit">${formatMoney(slip.normal_overtime || otVal, curr)}</span>
                       </td>
                       <td style="padding:4px 8px;"></td>
                       <td style="padding:4px 8px; text-align:right;"></td>
@@ -4903,11 +4906,11 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="font-weight:700; background:#f8fafc; border-bottom:1px solid #cbd5e1;">
                       <td style="padding:4px 8px; color:#0f172a;">Total Earnings</td>
                       <td style="padding:4px 8px; text-align:right; color:#0f172a; border-right:1px solid #cbd5e1;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${formatMoney(slip.total_earnings || totEarnVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="total_earnings" title="Click to edit">${formatMoney(slip.total_earnings || totEarnVal, curr)}</span>
                       </td>
                       <td style="padding:4px 8px; color:#0f172a;">Total Deductions</td>
                       <td style="padding:4px 8px; text-align:right; color:#dc2626;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${totDedVal > 0 ? formatMoney(totDedVal, curr) : ''}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="total_deductions" title="Click to edit">${totDedVal > 0 ? formatMoney(totDedVal, curr) : ''}</span>
                       </td>
                     </tr>
                     <tr style="font-weight:800; font-size:0.84rem; background:#ecfdf5;">
@@ -4915,7 +4918,7 @@ export function registerPayrollModules(FinanceApp) {
                         Net Pay (صافي الراتب المستحق)
                       </td>
                       <td style="padding:6px 10px; text-align:right; color:#15803d; font-size:0.92rem; font-family:'Outfit', sans-serif;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit net pay">${formatMoney(slip.net_pay || netVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="net_pay" title="Click to edit net pay">${formatMoney(slip.net_pay || netVal, curr)}</span>
                       </td>
                     </tr>
                   </tbody>
@@ -4932,31 +4935,31 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; width:18%; font-weight:600; color:#475569; background:#f8fafc;">Bank Name</td>
                       <td style="padding:4px 8px; width:34%; font-weight:700; color:#111827;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.bank_name || '—')}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="bank_name" title="Click to edit">${escapeHtml(slip.bank_name || '—')}</span>
                       </td>
                       <td style="padding:4px 8px; width:18%; font-weight:600; color:#475569; background:#f8fafc;">Swift/IFSC</td>
                       <td style="padding:4px 8px; width:30%; font-weight:700; color:#111827;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.swift || '—')}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="swift" title="Click to edit">${escapeHtml(slip.swift || '—')}</span>
                       </td>
                     </tr>
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">IBAN No.</td>
                       <td style="padding:4px 8px; font-weight:700; color:#0284c7; font-family:monospace;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.iban || '—')}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="iban" title="Click to edit">${escapeHtml(slip.iban || '—')}</span>
                       </td>
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Account No.</td>
                       <td style="padding:4px 8px; font-weight:700; color:#111827; font-family:monospace;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.account_no || '—')}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="account_no" title="Click to edit">${escapeHtml(slip.account_no || '—')}</span>
                       </td>
                     </tr>
                     <tr>
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Pay Method</td>
                       <td style="padding:4px 8px; font-weight:700; color:#111827;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${escapeHtml(slip.pay_method || 'AED RAYAN GROUP Host To Host')}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="pay_method" title="Click to edit">${escapeHtml(slip.pay_method || 'AED RAYAN GROUP Host To Host')}</span>
                       </td>
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Transferred Amount</td>
                       <td style="padding:4px 8px; font-weight:800; color:#15803d; font-size:0.80rem; text-align:right;">
-                        <span contenteditable="true" spellcheck="false" title="Click to edit">${formatMoney(slip.transferred_amount || netVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="transferred_amount" title="Click to edit">${formatMoney(slip.transferred_amount || netVal, curr)}</span>
                       </td>
                     </tr>
                   </tbody>
@@ -5041,7 +5044,7 @@ export function registerPayrollModules(FinanceApp) {
               <!-- Notes Section Below Items -->
               <div style="margin-top:1.25rem; font-size:0.80rem; color:#4b5563; line-height:1.4;">
                 <div style="font-weight:700; color:#111827; font-size:0.84rem; margin-bottom:2px;">Notes</div>
-                <div style="color:#4b5563;" contenteditable="true" spellcheck="false">Please keep a copy of this pay slip for your confidential personal tax and employment records.</div>
+                <div style="color:#4b5563;" contenteditable="true" spellcheck="false" data-ps-field="notes">Please keep a copy of this pay slip for your confidential personal tax and employment records.</div>
               </div>
 
               <!-- Contact & Company Details Below Notes (Address, Number, Email) -->
@@ -5072,6 +5075,44 @@ export function registerPayrollModules(FinanceApp) {
     this.getModalContainer().innerHTML = modalHtml;
     document.body.classList.add('fin-doc-open');
     if (this.setActiveDocumentTitle) this.setActiveDocumentTitle(slipDocNo, 'Employee Pay Slip', slip.employee_name);
+  };
+
+  // Persist inline edits made on the printed pay slip (click-to-edit fields)
+  // back into the pay slip record so they survive reloads and re-prints.
+  proto.savePayslipEditedFields = async function (slipId) {
+    const paper = document.querySelector('#fin-doc-print-modal .fin-document-paper');
+    const slip = (this.db?.payroll || []).find(p => p.id === slipId);
+    if (!paper || !slip) {
+      this.showNotification ? this.showNotification('Pay slip not found.', 'error') : null;
+      return;
+    }
+    const moneyFields = new Set(['basic_salary', 'accommodation_allowance', 'consolidated_allowance', 'normal_overtime', 'total_earnings', 'total_deductions', 'net_pay', 'transferred_amount']);
+    const updatedFields = [];
+    paper.querySelectorAll('[data-ps-field]').forEach(el => {
+      const field = el.dataset.psField;
+      if (!field) return;
+      const raw = (el.textContent || '').trim();
+      if (moneyFields.has(field)) {
+        const num = parseFloat(String(raw).replace(/[^0-9.\-]/g, ''));
+        slip[field] = Number.isFinite(num) ? num : 0;
+      } else if (raw === '—') {
+        // Placeholder dash: leave the stored value untouched
+        return;
+      } else {
+        slip[field] = raw;
+      }
+      if (!updatedFields.includes(field)) updatedFields.push(field);
+    });
+
+    if (typeof this.saveDatabaseToCache === 'function') this.saveDatabaseToCache();
+    try {
+      await this.syncWithBackend('save_payroll', { payroll: slip });
+    } catch (err) {
+      console.warn('Pay slip edit sync warning:', err);
+    }
+    this.showNotification
+      ? this.showNotification(`Pay slip updated — ${updatedFields.length} field(s) saved.`, 'success')
+      : null;
   };
 
   proto.downloadPayslipDocument = function (slipId) {
