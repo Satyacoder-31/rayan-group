@@ -5127,6 +5127,18 @@ export function registerPayrollModules(FinanceApp) {
     this.getModalContainer().innerHTML = modalHtml;
     document.body.classList.add('fin-doc-open');
     if (this.setActiveDocumentTitle) this.setActiveDocumentTitle(slipDocNo, 'Employee Pay Slip', slip.employee_name);
+
+    // Ctrl+P fallback: scale the pay slip to one A4 page when printing directly
+    // from the browser menu (the Print button path handles this in printDocument()).
+    if (!this._payslipPrintFitHook) {
+      this._payslipPrintFitHook = true;
+      window.addEventListener('beforeprint', () => {
+        if (document.querySelector('#fin-doc-print-modal[data-doc-type="Employee Pay Slip"]') && !document.getElementById('fin-payslip-fit-style')) {
+          this.fitPayslipPrintToSinglePage();
+        }
+      });
+      window.addEventListener('afterprint', () => this.clearPayslipFit());
+    }
   };
 
   // Persist inline edits made on the printed pay slip (click-to-edit fields)

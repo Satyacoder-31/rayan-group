@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v219';
+    const CURRENT_DB_VERSION = 'v2026_clean_v220';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -25867,6 +25867,46 @@ Scope of Work & Technical Execution:
     this.closeDocPrintModal();
   }
 
+  // Auto-fit the printed pay slip onto ONE A4 page: measure the paper at true
+  // print width (210mm ≈ 794px @96dpi, zero margins) and scale with zoom.
+  fitPayslipPrintToSinglePage() {
+    const payslipModal = document.querySelector('#fin-doc-print-modal[data-doc-type="Employee Pay Slip"]');
+    const paper = payslipModal ? payslipModal.querySelector('.fin-document-paper') : null;
+    if (!paper) return null;
+    const existing = document.getElementById('fin-payslip-fit-style');
+    if (existing) return existing;
+    paper.classList.add('fin-payslip-fit');
+    let zoom = 1;
+    try {
+      const prevWidth = paper.style.width;
+      const prevMax = paper.style.maxWidth;
+      paper.style.width = '794px';
+      paper.style.maxWidth = 'none';
+      const contentHeight = paper.scrollHeight;
+      paper.style.width = prevWidth || '';
+      paper.style.maxWidth = prevMax || '';
+      const a4Height = 1123; // 297mm ≈ 1123px @96dpi
+      zoom = Math.min(1, Math.floor((a4Height / Math.max(contentHeight, 1)) * 100) / 100);
+    } catch (e) { }
+    const style = document.createElement('style');
+    style.id = 'fin-payslip-fit-style';
+    style.textContent = [
+      '@page { size: A4; margin: 0 !important; }',
+      '@media print {',
+      `  .fin-payslip-fit { zoom: ${zoom} !important; margin: 0 auto !important; box-shadow: none !important; page-break-after: avoid !important; }`,
+      '  .fin-payslip-fit * { page-break-inside: avoid !important; }',
+      '}'
+    ].join('\n');
+    document.head.appendChild(style);
+    return style;
+  }
+
+  clearPayslipFit() {
+    const style = document.getElementById('fin-payslip-fit-style');
+    if (style && style.parentNode) style.parentNode.removeChild(style);
+    document.querySelectorAll('.fin-payslip-fit').forEach(el => el.classList.remove('fin-payslip-fit'));
+  }
+
   printDocument() {
     // Ensure document.title matches the active document number & type for accurate PDF naming
     try {
@@ -25921,6 +25961,12 @@ Scope of Work & Technical Execution:
       }
     }
 
+    // Pay slips: scale the whole document to fit ONE A4 page before printing.
+    let payslipFitStyle = null;
+    if (document.querySelector('#fin-doc-print-modal[data-doc-type="Employee Pay Slip"]')) {
+      payslipFitStyle = this.fitPayslipPrintToSinglePage();
+    }
+
     // Add print classes to body so print CSS targets official document cleanly
     document.body.classList.add('fin-doc-open');
     document.body.classList.add('fin-printing-now');
@@ -25930,6 +25976,7 @@ Scope of Work & Technical Execution:
       if (quotationPageStyle && quotationPageStyle.parentNode) {
         quotationPageStyle.parentNode.removeChild(quotationPageStyle);
       }
+      this.clearPayslipFit();
       if (metaColorScheme) metaColorScheme.setAttribute('content', originalColorScheme);
       document.documentElement.style.colorScheme = '';
       document.body.style.colorScheme = '';
