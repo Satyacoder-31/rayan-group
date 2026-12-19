@@ -3826,8 +3826,8 @@ export function registerPayrollModules(FinanceApp) {
     const basic = parseFloat(basicSalary) || 0;
     if (basic <= 0) return 0;
     // UAE Labour Law standard (Decree-Law No. 33 of 2021, Art. 19):
-    // 30 days * 8 hrs = 240 hrs. Standard OT rate = 1.25x basic hourly wage.
-    return (basic / 240) * 1.25;
+    // 30 days * 8 hrs = 240 hrs. Overtime rate = 1.0x basic hourly wage.
+    return basic / 240;
   };
 
   proto.updateOtCalculationHint = function (otAmount, otHrs) {
@@ -3838,7 +3838,7 @@ export function registerPayrollModules(FinanceApp) {
     if (rate > 0) {
       const amt = parseFloat(otAmount) || 0;
       const hrs = parseFloat(otHrs) || (amt > 0 ? (amt / rate) : 0);
-      hintEl.innerHTML = `⏱️ Overtime Rate: <strong>${formatMoney(rate)}/hr</strong> (1.25× basic) &bull; ${hrs.toFixed(1)} hrs = <strong>${formatMoney(amt)}</strong>`;
+      hintEl.innerHTML = `⏱️ Overtime Rate: <strong>${formatMoney(rate)}/hr</strong> (1.0× basic) &bull; ${hrs.toFixed(1)} hrs = <strong>${formatMoney(amt)}</strong>`;
       hintEl.style.display = 'flex';
     } else {
       hintEl.style.display = 'none';
@@ -4010,7 +4010,7 @@ export function registerPayrollModules(FinanceApp) {
     let otHrs = (formData.get('overtime_hrs') || '').trim();
     const parsedHrs = parseFloat(otHrs) || 0;
     if (ot === 0 && parsedHrs > 0) {
-      const rate = this.getOtHourlyRate ? this.getOtHourlyRate(basic) : ((basic / 240) * 1.25);
+      const rate = this.getOtHourlyRate ? this.getOtHourlyRate(basic) : (basic / 240);
       if (parsedHrs > 150) {
         ot = parsedHrs;
         otHrs = rate > 0 ? (parsedHrs / rate).toFixed(1) : '0.0';
@@ -4776,7 +4776,7 @@ export function registerPayrollModules(FinanceApp) {
                 <!-- Column 1: Logo & Company & QR -->
                 <div style="justify-self:start; max-width:100%;">
                   <div style="margin-bottom:0.35rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
                   </div>
                   <div style="font-size:0.74rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.25; margin-bottom:1px;">
                     ${compName}
@@ -5590,7 +5590,7 @@ export function registerPayrollModules(FinanceApp) {
               <!-- Column 1: Left - Rayan Logo, Legal Name, TRN, Dynamic QR/Barcode Verification Block -->
               <div style="text-align:left; justify-self:start;">
                 <div style="margin-bottom:2px;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="Rayan Engineering" style="height:36px; width:auto; display:block;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="Rayan Engineering" style="height:36px; width:auto; display:block;">
                 </div>
                 <div style="font-size:0.72rem; font-weight:800; color:#0f172a; line-height:1.2; text-transform:uppercase; letter-spacing:0.01em;">
                   RAYAN ENGINEERING AND CONTRACTING LLC SPC

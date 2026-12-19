@@ -2275,7 +2275,7 @@ export function registerDocumentModules(FinanceApp) {
                   <!-- Column 1: Left (Logo, Company, TRN, Dynamic QR/Barcode) -->
                   <div style="flex:0 0 215px; max-width:220px; text-align:left;">
                     <div style="margin-bottom:0.25rem;">
-                      <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:38px; width:auto; display:block;">
+                      <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:38px; width:auto; display:block;">
                     </div>
                     <div style="font-size:0.72rem; font-weight:800; color:#0f172a; text-transform:uppercase; letter-spacing:0.01em; line-height:1.2; margin-bottom:2px;">
                       RAYAN ENGINEERING AND CONTRACTING LLC SPC
@@ -2937,7 +2937,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
             <div style="position:relative; z-index:1;">
               <!-- Header Logo -->
               <div style="text-align:center; margin-bottom:1.5rem;">
-                <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:56px; width:auto; display:inline-block;">
+                <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:56px; width:auto; display:inline-block;">
               </div>
 
               <!-- Date & Ref Row -->
@@ -2989,7 +2989,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
             <div style="position:relative; z-index:1;">
               <!-- Header Logo -->
               <div style="text-align:center; margin-bottom:1.5rem;">
-                <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:56px; width:auto; display:inline-block;">
+                <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:56px; width:auto; display:inline-block;">
               </div>
 
               <!-- Title -->
@@ -3166,7 +3166,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
               <!-- Header -->
               <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; border-bottom:2px solid #111827; padding-bottom:0.75rem;">
                 <div style="max-width:55%;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:44px; width:auto; display:block; margin-bottom:4px;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:44px; width:auto; display:block; margin-bottom:4px;">
                   <div style="font-size:0.80rem; font-weight:800; color:#111827; text-transform:uppercase;">RAYAN ENGINEERING AND CONTRACTING LLC SPC</div>
                   <div style="font-size:0.75rem; color:#475569;">TRN: 104937380400003 | Abu Dhabi, United Arab Emirates</div>
                   <div style="font-size:0.75rem; color:#475569;">Hotline: +971 2 565 4497 | info@rayan-group.com</div>
@@ -3383,7 +3383,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
               <!-- Letterhead Header -->
               <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #111827; padding-bottom:1rem; margin-bottom:1.5rem;">
                 <div>
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:50px; width:auto; display:block; margin-bottom:4px;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:50px; width:auto; display:block; margin-bottom:4px;">
                   <div style="font-size:0.80rem; font-weight:800; color:#111827; text-transform:uppercase;">RAYAN ENGINEERING AND CONTRACTING LLC SPC</div>
                   <div style="font-size:0.75rem; color:#475569;">TRN: 104937380400003 | Mussafah M-36, Abu Dhabi, UAE</div>
                 </div>
@@ -3731,7 +3731,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
   const quotationTopbarHtml = (q, ctx = {}) => `
     <div class="quote-inv2-header">
       <div class="quote-inv2-hleft">
-        <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" class="quote-inv2-logo">
+        <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" class="quote-inv2-logo">
         <div class="quote-inv2-company">RAYAN ENGINEERING AND CONTRACTING LLC SPC</div>
         <div class="quote-inv2-trn">TRN: 104937380400003</div>
         ${ctx.verify || ''}

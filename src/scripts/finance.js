@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v217';
+    const CURRENT_DB_VERSION = 'v2026_clean_v218';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -12284,7 +12284,7 @@ class FinanceApp {
               <!-- Column 1: Left -->
               <div style="justify-self:start; max-width:100%;">
                 <div style="margin-bottom:0.35rem;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
                 </div>
                 <div style="font-size:0.74rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.25; margin-bottom:1px;">
                   ${compName}
@@ -14389,7 +14389,7 @@ class FinanceApp {
               <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #0f172a; padding-bottom:16px; margin-bottom:20px;">
                 <div>
                   <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="Rayan Group" style="height:40px; width:auto; display:block;" onerror="this.style.display='none'">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="Rayan Group" style="height:40px; width:auto; display:block;" onerror="this.style.display='none'">
                   </div>
                   <h1 style="font-size:22px; font-weight:800; color:#0f172a; margin:0; text-transform:uppercase; letter-spacing:0.02em;">UNITED ARAB EMIRATES</h1>
                   <div style="font-size:15px; font-weight:700; color:#2563eb; margin-top:3px;">FEDERAL TAX AUTHORITY (FTA) - FORM VAT 201</div>
@@ -15092,7 +15092,7 @@ class FinanceApp {
               <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #0f172a; padding-bottom:16px; margin-bottom:20px;">
                 <div>
                   <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="Rayan Group" style="height:40px; width:auto; display:block;" onerror="this.style.display='none'">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="Rayan Group" style="height:40px; width:auto; display:block;" onerror="this.style.display='none'">
                   </div>
                   <h1 style="font-size:22px; font-weight:800; color:#0f172a; margin:0; text-transform:uppercase; letter-spacing:0.02em;">UNITED ARAB EMIRATES</h1>
                   <div style="font-size:15px; font-weight:700; color:#059669; margin-top:3px;">FEDERAL TAX AUTHORITY (FTA) - CORPORATE TAX RETURN</div>
@@ -18735,7 +18735,7 @@ class FinanceApp {
               <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem; gap:1rem;">
                 <div style="max-width:58%;">
                   <div style="margin-bottom:0.4rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:38px; width:auto; display:block;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:38px; width:auto; display:block;">
                   </div>
                   <div style="font-size:0.76rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.25; margin-bottom:2px; white-space:nowrap;">
                     ${compName}
@@ -21380,7 +21380,7 @@ class FinanceApp {
               <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.25rem; gap:1.25rem; border-bottom:2px solid #0f172a; padding-bottom:1rem;">
                 <div style="max-width:58%;">
                   <div style="margin-bottom:0.5rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
                   </div>
                   <div style="font-size:0.85rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.02em; line-height:1.25; margin-bottom:4px;">
                     ${compName}
@@ -21906,7 +21906,7 @@ class FinanceApp {
               <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.25rem; gap:1.25rem; border-bottom:2px solid #0f172a; padding-bottom:1rem;">
                 <div style="max-width:58%;">
                   <div style="margin-bottom:0.5rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
                   </div>
                   <div style="font-size:0.85rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.02em; line-height:1.25; margin-bottom:4px;">
                     ${compName}
@@ -22181,7 +22181,7 @@ class FinanceApp {
               <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.15rem; gap:1.25rem; border-bottom:2px solid #0f172a; padding-bottom:1rem;">
                 <div style="max-width:58%;">
                   <div style="margin-bottom:0.5rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
                   </div>
                   <div style="font-size:0.85rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.02em; line-height:1.25; margin-bottom:4px;">
                     ${compName}
@@ -22817,7 +22817,7 @@ class FinanceApp {
               <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.15rem; gap:1.25rem; border-bottom:2px solid #0f172a; padding-bottom:1rem;">
                 <div style="max-width:58%;">
                   <div style="margin-bottom:0.5rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
                   </div>
                   <div style="font-size:0.85rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.02em; line-height:1.25; margin-bottom:4px;">
                     ${compName}
@@ -23156,7 +23156,7 @@ class FinanceApp {
                 <!-- Column 1: Logo & Company & QR -->
                 <div style="justify-self:start; max-width:100%;">
                   <div style="margin-bottom:0.35rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
                   </div>
                   <div style="font-size:0.74rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.25; margin-bottom:1px;">
                     ${compName}
@@ -27483,7 +27483,7 @@ Scope of Work & Technical Execution:
                 <!-- Left: Logo & Company & QR -->
                 <div style="justify-self:start; max-width:100%;">
                   <div style="margin-bottom:0.35rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
                   </div>
                   <div style="font-size:0.74rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.25; margin-bottom:1px;">
                     ${compName}
@@ -28475,7 +28475,7 @@ Scope of Work & Technical Execution:
                 <!-- Left: Logo & Company & QR -->
                 <div style="justify-self:start; max-width:100%;">
                   <div style="margin-bottom:0.35rem;">
-                    <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
                   </div>
                   <div style="font-size:0.74rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.25; margin-bottom:1px;">
                     ${compName}
@@ -29618,7 +29618,7 @@ Scope of Work & Technical Execution:
   // OFFICIAL RAYAN ENGINEERING PRINTABLE DOCUMENT GENERATORS
   // --------------------------------------------------------------------------
   getRayanLogoImg(isPO = false) {
-    const src = isPO ? '/assets/docs/rayan-doc-logo-po.png' : '/assets/docs/rayan-doc-logo.png';
+    const src = isPO ? '/assets/docs/rayan-doc-logo-po.png' : '/assets/docs/rayan-doc-logo.svg';
     return `
       <div class="rayan-doc-logo-area">
         <img src="${src}" alt="RAYAN ENGINEERING" class="${isPO ? 'rayan-doc-logo-po-img' : 'rayan-doc-logo-img'}">
@@ -30168,7 +30168,7 @@ Scope of Work & Technical Execution:
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem; gap:1.25rem;">
               <div style="max-width:50%; flex-shrink:1;">
                 <div style="margin-bottom:0.4rem;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
                 </div>
                 <div style="font-size:0.80rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.3; margin-bottom:3px; white-space:nowrap;">
                   ${compName}
@@ -30618,7 +30618,7 @@ Scope of Work & Technical Execution:
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.25rem; gap:1.25rem;">
               <div style="max-width:50%; flex-shrink:1;">
                 <div style="margin-bottom:0.75rem;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
                 </div>
                 <div style="font-size:0.80rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.3; margin-bottom:3px; white-space:nowrap;">
                   ${compName}
@@ -31404,7 +31404,7 @@ Scope of Work & Technical Execution:
               <!-- Column 1: Left (Logo, Company, TRN, Dynamic QR/Barcode block) -->
               <div style="justify-self:start; max-width:100%;">
                 <div style="margin-bottom:0.35rem;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:40px; width:auto; display:block;">
                 </div>
                 <div style="font-size:0.74rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.25; margin-bottom:1px;">
                   ${compName}
@@ -31665,7 +31665,7 @@ Scope of Work & Technical Execution:
             <!-- Header Section Page 2 -->
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.45rem; gap:1rem; border-bottom:1.5px solid #111827; padding-bottom:3px;">
               <div style="display:flex; align-items:center; gap:8px;">
-                <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:28px; width:auto; display:block;">
+                <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:28px; width:auto; display:block;">
                 <div>
                   <div style="font-size:0.72rem; font-weight:800; color:#111827; text-transform:uppercase;">${compName}</div>
                   <div style="font-size:0.60rem; color:#4b5563; display:flex; align-items:center; gap:6px;">
@@ -33864,7 +33864,7 @@ Scope of Work & Technical Execution:
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.25rem; gap:1.25rem;">
               <div style="max-width:60%;">
                 <div style="margin-bottom:0.75rem;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
                 </div>
                 <div style="font-size:0.80rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.3; margin-bottom:3px; white-space:nowrap;">
                   ${compName}
@@ -34240,7 +34240,7 @@ Scope of Work & Technical Execution:
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.25rem; gap:1.25rem;">
               <div style="max-width:60%;">
                 <div style="margin-bottom:0.75rem;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
                 </div>
                 <div style="font-size:0.80rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.3; margin-bottom:3px; white-space:nowrap;">
                   ${compName}
@@ -36240,7 +36240,7 @@ Scope of Work & Technical Execution:
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.25rem; gap:1.25rem;">
               <div style="max-width:50%; flex-shrink:1;">
                 <div style="margin-bottom:0.75rem;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
                 </div>
                 <div style="font-size:0.80rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.3; margin-bottom:3px; white-space:nowrap;">
                   ${compName}
@@ -36555,7 +36555,7 @@ Scope of Work & Technical Execution:
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.25rem; gap:1.25rem;">
               <div style="max-width:50%; flex-shrink:1;">
                 <div style="margin-bottom:0.75rem;">
-                  <img src="/assets/docs/rayan-doc-logo.png" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN ENGINEERING" style="height:48px; width:auto; display:block;">
                 </div>
                 <div style="font-size:0.80rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.01em; line-height:1.3; margin-bottom:3px; white-space:nowrap;">
                   ${compName}
