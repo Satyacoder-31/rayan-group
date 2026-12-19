@@ -4885,6 +4885,75 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     return quotationPaper(1, q, ctx, content);
   };
 
+  // Page 2 — Tender Details / Bidder Details / Submission Summary / Declaration / Authorized Signature
+  const buildQuotationTenderPage = (q, ctx = {}) => {
+    const totals = quotationTotals(q);
+    const row = (label, value) => `
+      <tr>
+        <td class="l b" style="width:34%; background:#f8fafc; padding:7px 10px; font-size:0.82rem; color:#334155; border-bottom:1px solid #e2e8f0;">${escapeHtml(label)}</td>
+        <td class="l" style="padding:7px 10px; font-size:0.85rem; color:#111827; border-bottom:1px solid #e2e8f0; white-space:pre-wrap;">${escapeHtml(value || '—')}</td>
+      </tr>`;
+    const banner = (text) => `
+      <tr class="quote-inv2-banner">
+        <td colspan="2" style="text-align:left;">${escapeHtml(text)}</td>
+      </tr>`;
+    const content = `
+      <div class="quote-inv2-section-title">Tender Details &amp; Bidder Information</div>
+      <div class="quote-inv2-table-wrap">
+        <table class="quote-inv2-table">
+          <colgroup>
+            <col style="width:34%;"><col style="width:66%;">
+          </colgroup>
+          <tbody>
+            ${banner('1. Tender Details')}
+            ${row('Tender Title', q.tender_title)}
+            ${row('Tender Reference Number', q.tender_reference_number)}
+            ${row('Client/Employer Name', q.tender_client_name || q.client_name)}
+            ${row('Project Name', q.tender_project_name || q.project_name)}
+            ${row('Location', q.tender_location || q.location)}
+            ${row('Tender Submission Date', quotationDate(q.tender_submission_date || q.date))}
+            ${banner('2. Bidder Details')}
+            ${row('Company Name', q.bidder_company_name || 'RAYAN ENGINEERING AND CONTRACTING LLC SPC')}
+            ${row('Trade License No.', q.bidder_trade_license || 'CN-4623520')}
+            ${row('VAT Registration No.', q.bidder_vat_number || '104937380400003')}
+            ${row('Contact Person', q.bidder_contact_person || 'Eng Bakhteyar Alam')}
+            ${row('Designation', q.bidder_designation || 'Project Manager')}
+            ${row('Contact Number', q.bidder_contact_number || '+971-25654497')}
+            ${row('Email Address', q.bidder_email || 'info@rayan-group.com')}
+            ${banner('3. Tender Submission Summary')}
+            ${row('Total Bid Price (AED)', quotationAed(totals.grandTotal))}
+            ${row('Tender Validity Period', q.validity_period || '15 Days from the date of submission')}
+            ${row('Payment Terms Proposed', q.payment_terms || '50% Advance Payment upon receipt of the confirmed LPO, prior to commencement of work. 40% Progressive Payment upon completion of the next 40% of the work. 10% Final Payment upon 100% completion of the work within 15 Days from the date of completion.')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="quote-inv2-section-title">4. Declaration</div>
+      <div style="border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; font-size:0.85rem; color:#334155; line-height:1.5; background:#f8fafc;">
+        ${escapeHtml(q.declaration || 'We hereby submit our offer in response to the above-mentioned tender and confirm our compliance with all technical and commercial terms and conditions stated in the Tender Documents.')}
+      </div>
+
+      <div class="quote-inv2-section-title">5. Authorized Signature</div>
+      <div class="quote-inv2-table-wrap">
+        <table class="quote-inv2-table">
+          <colgroup>
+            <col style="width:34%;"><col style="width:66%;">
+          </colgroup>
+          <tbody>
+            ${row('Authorized Signatory', q.signatory_name || 'Arshad Alam Shaikh')}
+            ${row('Designation', q.signatory_designation || 'Chief Executive Officer')}
+            ${row('Date', quotationDate(q.signatory_date || q.date))}
+          </tbody>
+        </table>
+      </div>
+      <div class="quote-inv2-signrow">
+        <div class="quote-inv2-signcell">
+          ${ctx.signBlock || ''}
+        </div>
+      </div>`;
+    return quotationPaper(2, q, ctx, content);
+  };
+
   const buildQuotationPage2 = (q, ctx = {}) => {
     const totals = quotationTotals(q);
     const items = Array.isArray(q.items) && q.items.length ? q.items : [{ description: 'As per approved scope of works', unit: 'LS', qty: 1, rate: totals.itemsTotal }];
@@ -4961,7 +5030,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
         <div><a href="mailto:info@rayan-group.com">info@rayan-group.com</a></div>
         <div><a href="http://rayan-group.com">http://rayan-group.com</a></div>
       </div>`;
-    return quotationPaper(2, q, ctx, content);
+    return quotationPaper(3, q, ctx, content);
   };
 
   const buildQuotationPage3 = (q, ctx = {}) => {
@@ -4974,14 +5043,8 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
             <div class="quote-inv2-clause-title">${escapeHtml(clause.no || idx + 1)}. ${escapeHtml(clause.title || '')}</div>
             <div class="quote-inv2-clause-text">${escapeHtml(clause.body || '').replace(/\n/g, '<br>')}</div>
           </div>`).join('')}
-      </div>
-      <div class="quote-inv2-signrow">
-        <div class="quote-inv2-signcell">
-          ${ctx.signBlock || ''}
-          <div class="quote-inv2-sign-date">Date : ${escapeHtml(quotationDate(q.signatory_date || q.date))}</div>
-        </div>
       </div>`;
-    return quotationPaper(3, q, ctx, content);
+    return quotationPaper(4, q, ctx, content);
   };
 
   proto.openQuotationPrintModal = function (quotationId) {
@@ -5034,6 +5097,7 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
         </div>
         <div class="fin-doc-viewport">
           ${page1Html}
+          ${buildQuotationTenderPage(q, ctx)}
           ${buildQuotationPage2(q, ctx)}
           ${buildQuotationPage3(q, ctx)}
         </div>
