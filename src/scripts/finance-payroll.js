@@ -1050,7 +1050,7 @@ export function registerPayrollModules(FinanceApp) {
       const statusColor = isPaid ? '#10b981' : '#f59e0b';
       const statusBg = isPaid ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)';
 
-      const totalEarn = Number(slip.total_earnings) || (Number(slip.basic_salary || 0) + Number(slip.accommodation_allowance || 0) + Number(slip.consolidated_allowance || 0) + Number(slip.normal_overtime || 0));
+      const totalEarn = Number(slip.total_earnings) || (Number(slip.basic_salary || 0) + Number(slip.accommodation_allowance || 0) + Number(slip.consolidated_allowance || 0) + Number(slip.transport_allowance || 0) + Number(slip.bonus || 0) + Number(slip.normal_overtime || 0));
       const totalDed = Number(slip.total_deductions) || 0;
       const netPay = Number(slip.net_pay) || (totalEarn - totalDed);
 
@@ -2522,7 +2522,7 @@ export function registerPayrollModules(FinanceApp) {
       const sAcc = Number(slip.accommodation_allowance) || 0;
       const sCons = Number(slip.consolidated_allowance) || 0;
       const sOt = Number(slip.normal_overtime) || 0;
-      const sAllow = sAcc + sCons + sOt;
+      const sAllow = sAcc + sCons + (Number(slip.transport_allowance) || 0) + (Number(slip.bonus) || 0) + sOt;
       const sDed = Number(slip.total_deductions) || 0;
       const sNet = Number(slip.net_pay) || Number(slip.total_earnings) || 0;
       const isPaid = (slip.status || 'Paid').toLowerCase() === 'paid';
@@ -2594,7 +2594,7 @@ export function registerPayrollModules(FinanceApp) {
                           ${this.formatCurrency(allSlips.reduce((acc, s) => acc + (Number(s.basic_salary) || 0), 0))}
                         </td>
                         <td style="padding:10px; text-align:right; color:#38bdf8;">
-                          ${this.formatCurrency(allSlips.reduce((acc, s) => acc + (Number(s.accommodation_allowance) || 0) + (Number(s.consolidated_allowance) || 0) + (Number(s.normal_overtime) || 0), 0))}
+                          ${this.formatCurrency(allSlips.reduce((acc, s) => acc + (Number(s.accommodation_allowance) || 0) + (Number(s.consolidated_allowance) || 0) + (Number(s.transport_allowance) || 0) + (Number(s.bonus) || 0) + (Number(s.normal_overtime) || 0), 0))}
                         </td>
                         <td style="padding:10px; text-align:right; color:#ef4444;">
                           ${this.formatCurrency(lifetimeDeductions)}
@@ -3036,7 +3036,7 @@ export function registerPayrollModules(FinanceApp) {
                 <td style="font-family:monospace; font-weight:600;">${escapeHtml(s.slip_no || '---')}</td>
                 <td>${escapeHtml(s.payment_date || '---')}</td>
                 <td class="text-right">${this.formatCurrency(s.basic_salary || 0)}</td>
-                <td class="text-right">${this.formatCurrency((Number(s.accommodation_allowance) || 0) + (Number(s.consolidated_allowance) || 0) + (Number(s.normal_overtime) || 0))}</td>
+                <td class="text-right">${this.formatCurrency((Number(s.accommodation_allowance) || 0) + (Number(s.consolidated_allowance) || 0) + (Number(s.transport_allowance) || 0) + (Number(s.bonus) || 0) + (Number(s.normal_overtime) || 0))}</td>
                 <td class="text-right" style="color:#ef4444;">${this.formatCurrency(s.total_deductions || 0)}</td>
                 <td class="text-right" style="font-weight:800; color:#059669;">${this.formatCurrency(s.net_pay || s.total_earnings || 0)}</td>
                 <td>${escapeHtml(s.payout_source_name || s.pay_method || 'Bank Transfer')}</td>
@@ -3113,7 +3113,7 @@ export function registerPayrollModules(FinanceApp) {
       if (slip) {
         const isPaid = (slip.status || '').toLowerCase() === 'paid';
         const netAmount = Number(slip.net_pay || slip.transferred_amount || 0);
-        const slipEarn = Number(slip.total_earnings) || (Number(slip.basic_salary || 0) + Number(slip.accommodation_allowance || 0) + Number(slip.consolidated_allowance || 0) + Number(slip.normal_overtime || 0));
+        const slipEarn = Number(slip.total_earnings) || (Number(slip.basic_salary || 0) + Number(slip.accommodation_allowance || 0) + Number(slip.consolidated_allowance || 0) + Number(slip.transport_allowance || 0) + Number(slip.bonus || 0) + Number(slip.normal_overtime || 0));
         const slipDed = Number(slip.total_deductions) || 0;
         const sourceLabel = slip.payout_source_type === 'cash'
           ? `💵 RAYAN E-Wallets (${escapeHtml(slip.payout_source_name || 'RAYAN E-Wallets')})`
@@ -3519,7 +3519,7 @@ export function registerPayrollModules(FinanceApp) {
                   <span>1. Monthly Earnings &amp; Allowances (AED)</span>
                 </div>
               </div>
-              <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:0.75rem;">
+              <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.75rem;">
                 <div class="fin-form-group" style="margin-bottom:0;">
                   <label class="fin-field-label">Basic Salary *</label>
                   <input type="number" step="0.01" name="basic_salary" id="fin-rec-basic" class="fin-form-input" required value="${basicSalary}" oninput="window.finApp.onRecordBasicSalaryInput()" style="font-weight:700;">
@@ -3539,6 +3539,14 @@ export function registerPayrollModules(FinanceApp) {
                 <div class="fin-form-group" style="margin-bottom:0;">
                   <label class="fin-field-label">OT Hours</label>
                   <input type="number" step="0.1" name="overtime_hrs" id="fin-rec-ot-hrs" class="fin-form-input" value="${escapeHtml(otHrs)}" placeholder="e.g. 10.0" oninput="window.finApp.onRecordOtHoursInput(this.value)" onblur="window.finApp.onRecordOtHoursBlur()">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-field-label">Transport Allowance</label>
+                  <input type="number" step="0.01" name="transport_allowance" id="fin-rec-trans" class="fin-form-input" value="${escapeHtml(slip?.transport_allowance ?? 0)}" oninput="window.finApp.calcRecordPaymentTotals()" style="font-weight:700;">
+                </div>
+                <div class="fin-form-group" style="margin-bottom:0;">
+                  <label class="fin-field-label">Bonus</label>
+                  <input type="number" step="0.01" name="bonus" id="fin-rec-bonus" class="fin-form-input" value="${escapeHtml(slip?.bonus ?? 0)}" oninput="window.finApp.calcRecordPaymentTotals()" style="font-weight:700;">
                 </div>
               </div>
               <div id="fin-rec-ot-hint" style="margin-top:0.4rem; font-size:0.70rem; color:#38bdf8; display:none; align-items:center; gap:6px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.22); border-radius:6px; padding:3px 8px;"></div>
@@ -3931,6 +3939,8 @@ export function registerPayrollModules(FinanceApp) {
     const basic = parseFloat(document.getElementById('fin-rec-basic')?.value) || 0;
     const acc = parseFloat(document.getElementById('fin-rec-acc')?.value) || 0;
     const cons = parseFloat(document.getElementById('fin-rec-cons')?.value) || 0;
+    const trans = parseFloat(document.getElementById('fin-rec-trans')?.value) || 0;
+    const bonus = parseFloat(document.getElementById('fin-rec-bonus')?.value) || 0;
     let ot = parseFloat(document.getElementById('fin-rec-ot')?.value) || 0;
 
     // Fallback: If ot is 0 but OT Hours input has a value, compute it
@@ -3943,7 +3953,7 @@ export function registerPayrollModules(FinanceApp) {
       if (otEl) otEl.value = ot.toFixed(2);
     }
 
-    const totEarn = basic + acc + cons + ot;
+    const totEarn = basic + acc + cons + trans + bonus + ot;
 
     const adv = parseFloat(document.getElementById('fin-rec-adv')?.value) || 0;
     const abs = parseFloat(document.getElementById('fin-rec-abs')?.value) || 0;
@@ -3994,6 +4004,8 @@ export function registerPayrollModules(FinanceApp) {
     const basic = parseFloat(formData.get('basic_salary')) || 0;
     const acc = parseFloat(formData.get('accommodation_allowance')) || 0;
     const cons = parseFloat(formData.get('consolidated_allowance')) || 0;
+    const trans = parseFloat(formData.get('transport_allowance')) || 0;
+    const bonus = parseFloat(formData.get('bonus')) || 0;
     let ot = parseFloat(formData.get('normal_overtime')) || 0;
     let otHrs = (formData.get('overtime_hrs') || '').trim();
     const parsedHrs = parseFloat(otHrs) || 0;
@@ -4006,7 +4018,7 @@ export function registerPayrollModules(FinanceApp) {
         ot = rate > 0 ? Math.round(parsedHrs * rate * 100) / 100 : 0;
       }
     }
-    const totEarn = basic + acc + cons + ot;
+    const totEarn = basic + acc + cons + trans + bonus + ot;
 
     const adv = parseFloat(formData.get('advance_deduction')) || 0;
     const abs = parseFloat(formData.get('absence_deduction')) || 0;
@@ -4056,6 +4068,8 @@ export function registerPayrollModules(FinanceApp) {
       basic_salary: basic,
       accommodation_allowance: acc,
       consolidated_allowance: cons,
+      transport_allowance: trans,
+      bonus: bonus,
       normal_overtime: ot,
       overtime_hrs: otHrs,
       total_earnings: totEarn,
@@ -4068,6 +4082,8 @@ export function registerPayrollModules(FinanceApp) {
         { date: payDate, element_name: 'Basic Salary', element_type: 'Standard Earnings', remark: 'Standard Monthly Base', hrs: '', amount: basic },
         { date: payDate, element_name: 'Accommodation Allowance', element_type: 'Standard Earnings', remark: 'Executive Housing', hrs: '', amount: acc },
         { date: payDate, element_name: 'Consolidated Allowance', element_type: 'Standard Earnings', remark: 'Site Transport & Perks', hrs: '', amount: cons },
+        ...(trans > 0 ? [{ date: payDate, element_name: 'Transport Allowance', element_type: 'Standard Earnings', remark: 'Monthly Transport', hrs: '', amount: trans }] : []),
+        ...(bonus > 0 ? [{ date: payDate, element_name: 'Bonus', element_type: 'Standard Earnings', remark: 'Performance Bonus', hrs: '', amount: bonus }] : []),
         ...(ot > 0 ? [{ date: payDate, element_name: 'Normal Overtime', element_type: 'Standard Earnings', remark: 'Approved Site Overtime', hrs: otHrs || '10', amount: ot }] : [])
       ],
       bank_name: slipBankName || (emp ? (emp.bank_name || '') : ''),
@@ -4677,7 +4693,7 @@ export function registerPayrollModules(FinanceApp) {
     const accVal = Number(slip.accommodation_allowance) || 5500;
     const consVal = Number(slip.consolidated_allowance) || 0;
     const otVal = Number(slip.normal_overtime) || 0;
-    const totEarnVal = Number(slip.total_earnings) || (basicVal + accVal + consVal + otVal);
+    const totEarnVal = Number(slip.total_earnings) || (basicVal + accVal + consVal + (Number(slip.transport_allowance) || 0) + (Number(slip.bonus) || 0) + otVal);
     const totDedVal = Number(slip.total_deductions) || 0;
     const netVal = Number(slip.net_pay) || (totEarnVal - totDedVal);
 
@@ -4896,6 +4912,22 @@ export function registerPayrollModules(FinanceApp) {
                       <td style="padding:4px 8px; text-align:right; color:#dc2626;"><span contenteditable="true" spellcheck="false">${slip.loan_deduction > 0 ? formatMoney(slip.loan_deduction, curr) : ''}</span></td>
                     </tr>
                     <tr style="border-bottom:1px solid #e2e8f0;">
+                      <td style="padding:4px 8px; color:#334155;">Transport Allowance</td>
+                      <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827; border-right:1px solid #cbd5e1;">
+                        <span contenteditable="true" spellcheck="false" data-ps-field="transport_allowance" title="Click to edit">${formatMoney(slip.transport_allowance || 0, curr)}</span>
+                      </td>
+                      <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false"></span></td>
+                      <td style="padding:4px 8px; text-align:right; color:#dc2626;"><span contenteditable="true" spellcheck="false"></span></td>
+                    </tr>
+                    <tr style="border-bottom:1px solid #e2e8f0;">
+                      <td style="padding:4px 8px; color:#334155;">Bonus</td>
+                      <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827; border-right:1px solid #cbd5e1;">
+                        <span contenteditable="true" spellcheck="false" data-ps-field="bonus" title="Click to edit">${formatMoney(slip.bonus || 0, curr)}</span>
+                      </td>
+                      <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false"></span></td>
+                      <td style="padding:4px 8px; text-align:right; color:#dc2626;"><span contenteditable="true" spellcheck="false"></span></td>
+                    </tr>
+                    <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; color:#334155;">Normal Overtime</td>
                       <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827; border-right:1px solid #cbd5e1;">
                         <span contenteditable="true" spellcheck="false" data-ps-field="normal_overtime" title="Click to edit">${formatMoney(slip.normal_overtime || otVal, curr)}</span>
@@ -5017,6 +5049,26 @@ export function registerPayrollModules(FinanceApp) {
                         <td style="padding:4px 8px;"><span contenteditable="true" spellcheck="false">Site Transport &amp; Perks</span></td>
                         <td style="padding:4px 8px; text-align:center;"></td>
                         <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false">${formatMoney(consVal, curr)}</span></td>
+                      </tr>
+                      ` : ''}
+                      ${(Number(slip.transport_allowance) || 0) > 0 ? `
+                      <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${escapeHtml(slip.payment_date || '10/07/2026')}</span></td>
+                        <td style="padding:4px 8px; font-weight:600; color:#111827;"><span contenteditable="true" spellcheck="false">Transport Allowance</span></td>
+                        <td style="padding:4px 8px; color:#475569;"><span contenteditable="true" spellcheck="false">Standard Earnings</span></td>
+                        <td style="padding:4px 8px;"><span contenteditable="true" spellcheck="false">Monthly Transport</span></td>
+                        <td style="padding:4px 8px; text-align:center;"></td>
+                        <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false">${formatMoney(Number(slip.transport_allowance) || 0, curr)}</span></td>
+                      </tr>
+                      ` : ''}
+                      ${(Number(slip.bonus) || 0) > 0 ? `
+                      <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${escapeHtml(slip.payment_date || '10/07/2026')}</span></td>
+                        <td style="padding:4px 8px; font-weight:600; color:#111827;"><span contenteditable="true" spellcheck="false">Bonus</span></td>
+                        <td style="padding:4px 8px; color:#475569;"><span contenteditable="true" spellcheck="false">Standard Earnings</span></td>
+                        <td style="padding:4px 8px;"><span contenteditable="true" spellcheck="false">Performance Bonus</span></td>
+                        <td style="padding:4px 8px; text-align:center;"></td>
+                        <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false">${formatMoney(Number(slip.bonus) || 0, curr)}</span></td>
                       </tr>
                       ` : ''}
                       ${otVal > 0 ? `
@@ -5228,7 +5280,7 @@ export function registerPayrollModules(FinanceApp) {
     const headers = [
       'Slip No', 'Month/Period', 'Payment Date', 'Employee No', 'Employee Name',
       'Position', 'Department', 'Project Allocation',
-      'Basic Salary', 'Accommodation', 'Consolidated', 'Overtime Hours', 'Overtime Amount', 'Total Earnings',
+      'Basic Salary', 'Accommodation', 'Consolidated', 'Transport Allowance', 'Bonus', 'Overtime Hours', 'Overtime Amount', 'Total Earnings',
       'Advance Deductions', 'Absence Deductions', 'Loan Deductions', 'Total Deductions', 'Net Pay',
       'Payment Source Type', 'Payment Source Name', 'Payout Reference', 'Pay Method Text', 'Status'
     ];
@@ -5245,6 +5297,8 @@ export function registerPayrollModules(FinanceApp) {
       Number(p.basic_salary) || 0,
       Number(p.accommodation_allowance) || 0,
       Number(p.consolidated_allowance) || 0,
+      Number(p.transport_allowance) || 0,
+      Number(p.bonus) || 0,
       `"${p.overtime_hrs || ''}"`,
       Number(p.normal_overtime) || 0,
       Number(p.total_earnings) || 0,
