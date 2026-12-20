@@ -3393,7 +3393,7 @@ export function registerPayrollModules(FinanceApp) {
 
     const isEdit = Boolean(slip);
     const targetMonth = defaultMonth || slip?.period_label || slip?.month_year || 'June 2026';
-    const slipNo = slip?.slip_no || `PS${targetMonth.replace(/\s+/g, '')}/${targetEmp?.employee_no || 'EN12001'}`;
+    const slipNo = slip?.slip_no || this.getNextPayrollSlipNo();
 
     const basicSalary = slip?.basic_salary ?? (targetEmp?.basic_salary ?? 9500);
     const accAllowance = slip?.accommodation_allowance ?? (targetEmp?.accommodation_allowance ?? 12500);
@@ -3711,7 +3711,7 @@ export function registerPayrollModules(FinanceApp) {
     const emp = (this.db?.employees || []).find(e => e.id === empId);
     const slipNoEl = document.getElementById('fin-rec-slip-no');
     if (slipNoEl && emp) {
-      slipNoEl.value = `PS${monthName.replace(/\s+/g, '')}/${emp.employee_no || 'EN'}`;
+      slipNoEl.value = this.getNextPayrollSlipNo();
     }
   };
 
@@ -3731,7 +3731,7 @@ export function registerPayrollModules(FinanceApp) {
       const emp = (this.db?.employees || []).find(e => e.id === empId);
       const slipNoEl = document.getElementById('fin-rec-slip-no');
       if (slipNoEl && emp) {
-        slipNoEl.value = `PS${val.replace(/\s+/g, '')}/${emp.employee_no || 'EN'}`;
+        slipNoEl.value = this.getNextPayrollSlipNo();
       }
     }
   };
@@ -3758,7 +3758,7 @@ export function registerPayrollModules(FinanceApp) {
     const monthVal = document.getElementById('fin-rec-month-select')?.value || 'June 2026';
     const slipNoEl = document.getElementById('fin-rec-slip-no');
     if (slipNoEl) {
-      slipNoEl.value = `PS${monthVal.replace(/\s+/g, '')}/${emp.employee_no || 'EN'}`;
+      slipNoEl.value = this.getNextPayrollSlipNo();
     }
 
     if (emp.basic_salary !== undefined) {
@@ -3822,8 +3822,19 @@ export function registerPayrollModules(FinanceApp) {
     }
   };
 
-  proto.getOtHourlyRate = function (basicSalary) {
-    const basic = parseFloat(basicSalary) || 0;
+  // Sequential pay slip numbering: PS-001, PS-002, … continuing from the
+  // highest existing slip number in the register.
+  proto.getNextPayrollSlipNo = function () {
+    const slips = this.db?.payroll || [];
+    let max = 0;
+    slips.forEach(s => {
+      const m = String(s.slip_no || '').match(/^PS-(\d{3,})$/);
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    });
+    return 'PS-' + String(max + 1).padStart(3, '0');
+  };
+
+  proto.getOtHourlyRate = function (basicSalary) {    const basic = parseFloat(basicSalary) || 0;
     if (basic <= 0) return 0;
     // UAE Labour Law standard (Decree-Law No. 33 of 2021, Art. 19):
     // 30 days * 8 hrs = 240 hrs. Overtime rate = 1.0x basic hourly wage.
@@ -4041,7 +4052,7 @@ export function registerPayrollModules(FinanceApp) {
 
     const payDate = formData.get('payment_date') || new Date().toISOString().split('T')[0];
     const userSlipNo = (formData.get('slip_no') || '').trim();
-    const slipNo = userSlipNo || `PS${periodLabel.replace(/\s+/g, '')}/${emp ? emp.employee_no : 'EN'}`;
+    const slipNo = userSlipNo || this.getNextPayrollSlipNo();
     const payRef = (formData.get('payout_reference') || formData.get('reference_notes') || '').trim() || `TXN-PAYROLL-${payDate.replace(/-/g, '')}-${emp ? emp.employee_no : 'EN'}`;
 
     // Pay Slip bank details (printed on the PDF) — editable per slip
