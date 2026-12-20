@@ -2089,7 +2089,7 @@ export function registerPayrollModules(FinanceApp) {
     const oth = Number(emp.other_allowance) || 0;
     const standardMonthly = basic + acc + cons + oth;
 
-    // Service Tenure calculation
+    // Service Tenure calculation (calendar-accurate, including days)
     let tenureStr = '---';
     if (emp.date_of_joining) {
       const start = new Date(emp.date_of_joining);
@@ -2098,11 +2098,17 @@ export function registerPayrollModules(FinanceApp) {
         const end = !isNaN(endDateObj.getTime()) ? endDateObj : new Date();
         let years = end.getFullYear() - start.getFullYear();
         let months = end.getMonth() - start.getMonth();
+        let days = end.getDate() - start.getDate();
+        if (days < 0) {
+          months--;
+          days += new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+        }
         if (months < 0) { years--; months += 12; }
-        let parts = [];
+        const parts = [];
         if (years > 0) parts.push(`${years} yr${years > 1 ? 's' : ''}`);
-        parts.push(`${months} mo${months !== 1 ? 's' : ''}`);
-        tenureStr = parts.join(' ') || '< 1 mo';
+        if (months > 0) parts.push(`${months} mo${months !== 1 ? 's' : ''}`);
+        if (days > 0) parts.push(`${days} day${days !== 1 ? 's' : ''}`);
+        tenureStr = parts.join(' ') || 'Today';
         if (emp.end_date || emp.resignation_date) {
           tenureStr += ` (Ended: ${emp.end_date || emp.resignation_date})`;
         }
