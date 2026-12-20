@@ -1045,7 +1045,7 @@ export function registerPayrollModules(FinanceApp) {
       `;
     }
 
-    return payroll.map((slip, index) => {
+    return this.sortPayrollDisplay(payroll).map((slip, index) => {
       const isPaid = (slip.status || '').toLowerCase() === 'paid';
       const statusColor = isPaid ? '#10b981' : '#f59e0b';
       const statusBg = isPaid ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)';
@@ -2075,7 +2075,12 @@ export function registerPayrollModules(FinanceApp) {
         (emp.employee_no && p.employee_no === emp.employee_no) ||
         (emp.name && p.employee_name && p.employee_name.toLowerCase().trim() === emp.name.toLowerCase().trim());
     });
-    allSlips.sort((a, b) => new Date(b.payment_date || b.created_at || '1970-01-01') - new Date(a.payment_date || a.created_at || '1970-01-01'));
+    allSlips.sort((a, b) => {
+      const na = parseInt((String(a.slip_no || '').match(/PS-(\d+)/) || [])[1] || '0', 10);
+      const nb = parseInt((String(b.slip_no || '').match(/PS-(\d+)/) || [])[1] || '0', 10);
+      if (na !== nb) return nb - na;
+      return new Date(b.payment_date || b.created_at || '1970-01-01') - new Date(a.payment_date || a.created_at || '1970-01-01');
+    });
 
     const lifetimePaid = allSlips.filter(p => (p.status || '').toLowerCase() === 'paid')
       .reduce((sum, p) => sum + (Number(p.net_pay) || Number(p.transferred_amount) || Number(p.total_earnings) || 0), 0);
@@ -2862,7 +2867,12 @@ export function registerPayrollModules(FinanceApp) {
         (emp.employee_no && p.employee_no === emp.employee_no) ||
         (emp.name && p.employee_name && p.employee_name.toLowerCase().trim() === emp.name.toLowerCase().trim());
     });
-    allSlips.sort((a, b) => new Date(b.payment_date || b.created_at || '1970-01-01') - new Date(a.payment_date || a.created_at || '1970-01-01'));
+    allSlips.sort((a, b) => {
+      const na = parseInt((String(a.slip_no || '').match(/PS-(\d+)/) || [])[1] || '0', 10);
+      const nb = parseInt((String(b.slip_no || '').match(/PS-(\d+)/) || [])[1] || '0', 10);
+      if (na !== nb) return nb - na;
+      return new Date(b.payment_date || b.created_at || '1970-01-01') - new Date(a.payment_date || a.created_at || '1970-01-01');
+    });
 
     const basic = Number(emp.basic_salary) || 0;
     const acc = Number(emp.accommodation_allowance) || 0;
@@ -3078,10 +3088,10 @@ export function registerPayrollModules(FinanceApp) {
       return;
     }
 
-    const empSlips = (this.db?.payroll || []).filter(p => {
+    const empSlips = this.sortPayrollDisplay((this.db?.payroll || []).filter(p => {
       if (!this.matchesActiveCompany(p.company_id)) return false;
       return p.employee_id === emp.id || (emp.employee_no && p.employee_no === emp.employee_no);
-    });
+    }));
 
     const periods = getPeriodsForEmployee(emp, periodFilter, empSlips);
 
@@ -3838,6 +3848,16 @@ export function registerPayrollModules(FinanceApp) {
       if (m) max = Math.max(max, parseInt(m[1], 10));
     });
     return 'PS-' + String(max + 1).padStart(3, '0');
+  };
+
+  // Display order for payroll lists: by slip serial number (newest = highest PS-# first).
+  proto.sortPayrollDisplay = function (list, ascending = false) {
+    return (list || []).slice().sort((a, b) => {
+      const na = parseInt((String(a.slip_no || '').match(/PS-(\d+)/) || [])[1] || '0', 10);
+      const nb = parseInt((String(b.slip_no || '').match(/PS-(\d+)/) || [])[1] || '0', 10);
+      if (na !== nb) return ascending ? (na - nb) : (nb - na);
+      return String(b.payment_date || '').localeCompare(String(a.payment_date || ''));
+    });
   };
 
   proto.getOtHourlyRate = function (basicSalary) {    const basic = parseFloat(basicSalary) || 0;
