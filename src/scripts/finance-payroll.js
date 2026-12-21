@@ -2234,6 +2234,9 @@ export function registerPayrollModules(FinanceApp) {
               <button type="button" class="fin-btn-row-action" style="background:rgba(14,165,233,0.15); color:#38bdf8; border:1px solid rgba(14,165,233,0.35); padding:6px 10px; font-size:0.78rem; font-weight:700; cursor:pointer;" onclick="window.finApp.openEmploymentCertificatePrintModal('${emp.id}')" title="Employment Certificate">
                 🏛️ Emp Cert
               </button>
+              <button type="button" class="fin-btn-row-action" style="background:rgba(168,85,247,0.15); color:#c084fc; border:1px solid rgba(168,85,247,0.35); padding:6px 10px; font-size:0.78rem; font-weight:700; cursor:pointer;" onclick="window.finApp.openServiceCertificatePrintModal('${emp.id}')" title="Service Certificate (شهادة خدمة) — employment period from joining to leaving">
+                📜 Service Cert
+              </button>
               <button type="button" class="fin-btn-row-action" style="background:rgba(99,102,241,0.15); color:#818cf8; border:1px solid rgba(99,102,241,0.35); padding:6px 10px; font-size:0.78rem; font-weight:700; cursor:pointer;" onclick="window.finApp.openLetterOfAssignmentPrintModal('${emp.id}')" title="Letter of Assignment">
                 📄 Assignment
               </button>
@@ -4778,6 +4781,7 @@ export function registerPayrollModules(FinanceApp) {
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openPOPrintModal()">Purchase Order</button>
               <button type="button" class="fin-doc-pill-btn active" onclick="window.finApp.openPayslipPrintModal('${slip.id}')">Employee Pay Slip</button>
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openEmploymentCertificatePrintModal()">Emp Cert</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openServiceCertificatePrintModal()">Service Cert</button>
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openLetterOfAssignmentPrintModal()">Assignment Letter</button>
             </div>
           </div>
@@ -5604,6 +5608,7 @@ export function registerPayrollModules(FinanceApp) {
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openPOPrintModal()">Purchase Order</button>
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openPayslipPrintModal()">Employee Pay Slip</button>
               <button type="button" class="fin-doc-pill-btn active" onclick="window.finApp.openEmploymentCertificatePrintModal('${cert.id}')">Emp Cert</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openServiceCertificatePrintModal('${escapeHtml(cert.employee_id || '')}')">Service Cert</button>
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openLetterOfAssignmentPrintModal()">Assignment Letter</button>
             </div>
           </div>
@@ -5901,6 +5906,307 @@ export function registerPayrollModules(FinanceApp) {
     this.getModalContainer().innerHTML = modalHtml;
     document.body.classList.add('fin-doc-open');
     if (this.setActiveDocumentTitle) this.setActiveDocumentTitle(certDocNo, 'Salary & Employment Certificate', cert.employee_name);
+  };
+
+  // ==========================================================================
+  // SERVICE CERTIFICATE (شهادة خدمة) — certifies a past/ongoing employment
+  // period (joining → leaving), bilingual, matching the official Rayan format.
+  // ==========================================================================
+  proto.openServiceCertificatePrintModal = function (empId) {
+    this.ensurePayrollSeedData();
+    const emp = (this.db?.employees || []).find(e => e.id === empId || e.employee_no === empId) ||
+      (this.db?.employees || [])[0];
+    if (!emp) {
+      this.showNotification('No employee found for the service certificate.', 'warning');
+      return;
+    }
+
+    const isIndia = emp.company_id === 'ashaz-eng-in' || emp.currency === 'INR';
+    const compName = isIndia ? 'ASHAZ ENGINEERING LTD' : 'RAYAN ENGINEERING AND CONTRACTING LLC SPC';
+    const hasEnded = Boolean(emp.end_date || emp.resignation_date);
+    const endDate = emp.end_date || emp.resignation_date || '';
+    const joiningEn = emp.date_of_joining ? this.formatDate(emp.date_of_joining) : '—';
+    const leavingEn = hasEnded ? this.formatDate(endDate) : 'Till Date';
+    const refNo = `REC/HC/${new Date().getFullYear()}/${emp.employee_no || 'SC'}`;
+    const todayEn = this.formatDate(new Date().toISOString().slice(0, 10));
+
+    const empNameEn = emp.name || 'Employee Name';
+    const empNameAr = emp.name_ar || emp.name || 'اسم الموظف';
+    const jobEn = emp.position || 'Employee';
+    const jobAr = emp.position_ar || 'موظف';
+    const natEn = emp.nationality || '—';
+    const natAr = emp.nationality_ar || natEn;
+    const passport = emp.passport_no || '—';
+    const eid = emp.emirates_id || '—';
+
+    const scDocNo = refNo;
+    const modalHtml = `
+      <div class="fin-doc-modal-backdrop" id="fin-doc-print-modal" data-doc-no="${escapeHtml(scDocNo)}" data-doc-type="Service Certificate">
+        <style>
+          #fin-doc-print-modal [contenteditable="true"] {
+            transition: background 0.15s, outline 0.15s;
+            border-radius: 2px;
+            padding: 1px 3px;
+          }
+          #fin-doc-print-modal [contenteditable="true"]:hover {
+            background: rgba(56, 189, 248, 0.12) !important;
+            outline: 1px dashed #0284c7 !important;
+            cursor: text;
+          }
+          #fin-doc-print-modal [contenteditable="true"]:focus {
+            background: rgba(56, 189, 248, 0.22) !important;
+            outline: 1.5px solid #0284c7 !important;
+          }
+          @page {
+            size: A4 portrait;
+            margin: 4mm 6mm !important;
+          }
+          @media print {
+            html, body {
+              height: 100% !important;
+              max-height: 100% !important;
+              overflow: hidden !important;
+              background: #ffffff !important;
+              margin: 0 !important;
+              padding: 0 !important;
+            }
+            .fin-doc-viewport {
+              padding: 0 !important;
+              margin: 0 !important;
+              overflow: visible !important;
+            }
+            .fin-document-paper {
+              box-shadow: none !important;
+              margin: 0 auto !important;
+              padding: 4mm 8mm 3mm 8mm !important;
+              max-height: 282mm !important;
+              height: auto !important;
+              page-break-inside: avoid !important;
+              break-inside: avoid !important;
+            }
+            #fin-doc-print-modal [contenteditable="true"] {
+              outline: none !important;
+              background: transparent !important;
+              padding: 0 !important;
+            }
+            .no-print {
+              display: none !important;
+            }
+          }
+        </style>
+        <div class="fin-doc-toolbar">
+          <div class="fin-doc-toolbar-left">
+            <div class="fin-doc-title-badge">
+              <span>📜</span>
+              <span>Official Service Certificate (شهادة خدمة) — ${escapeHtml(refNo)}</span>
+            </div>
+            <div class="fin-doc-type-pills">
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openInvoicePrintModal()">Tax Invoice</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openReceiptPrintModal()">Receipt Voucher</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openPaymentPrintModal()">Payment Voucher</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openPayslipPrintModal()">Employee Pay Slip</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openEmploymentCertificatePrintModal('${escapeHtml(emp.id)}')">Emp Cert</button>
+              <button type="button" class="fin-doc-pill-btn active" onclick="window.finApp.openServiceCertificatePrintModal('${escapeHtml(emp.id)}')">Service Cert</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openLetterOfAssignmentPrintModal()">Assignment Letter</button>
+            </div>
+          </div>
+          <div class="fin-doc-toolbar-right">
+            <button type="button" class="fin-btn-print-action fin-btn-toggle-stamp" id="btn-toggle-stamp-sign" onclick="window.finApp.toggleDocStampSign()" title="Toggle Stamp &amp; Signature On / Off">
+              <span>🔲</span> Toggle Stamp &amp; Sign
+            </button>
+            <button type="button" class="fin-btn-print-primary" onclick="window.finApp ? window.finApp.printDocument() : window.print()">
+              <span>🖨️</span> Print / Save as PDF
+            </button>
+            <button type="button" class="fin-btn-print-action fin-btn-print-close" onclick="window.finApp.closeDocPrintModal()">
+              <span>✕</span> Close
+            </button>
+          </div>
+        </div>
+
+        <div class="fin-doc-viewport">
+          <div class="fin-document-paper" style="background:#ffffff; color:#0f172a; padding:5mm 10mm 4mm 10mm; font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box; width:100%; max-width:820px; margin:0 auto 1.5rem auto; box-shadow:0 4px 20px rgba(0,0,0,0.08); border-radius:4px; position:relative; overflow:hidden; page-break-inside:avoid !important; break-inside:avoid !important; max-height:282mm;">
+
+            ${this.getRayanWatermark ? this.getRayanWatermark() : ''}
+
+            <!-- Top 3-Column Corporate Header -->
+            <div style="display:grid; grid-template-columns:1fr auto 1fr; align-items:flex-start; gap:12px; border-bottom:1.5px solid #0f172a; padding-bottom:6px; margin-bottom:6px;">
+              <div style="text-align:left; justify-self:start;">
+                <div style="margin-bottom:2px;">
+                  <img src="/assets/docs/rayan-doc-logo.svg" alt="Rayan Engineering" style="height:36px; width:auto; display:block;">
+                </div>
+                <div style="font-size:0.72rem; font-weight:800; color:#0f172a; line-height:1.2; text-transform:uppercase; letter-spacing:0.01em;">
+                  ${escapeHtml(compName)}
+                </div>
+                <div style="font-size:0.65rem; font-weight:700; color:#64748b; line-height:1.2; margin-top:1px;">
+                  ${isIndia ? 'GSTIN: 27AABCU9603R1ZM' : 'TRN: 104937380400003'}
+                </div>
+                <div style="font-size:0.60rem; color:#64748b; line-height:1.2;">
+                  ${isIndia ? 'Mumbai, India | Tel: +91 22 6984 5500' : 'Abu Dhabi, UAE | Tel: +971 2 565 4497'}
+                </div>
+                ${this.getRayanDynamicVerificationCode ? this.getRayanDynamicVerificationCode({ id: emp.id, reference_no: refNo }, 'service_cert') : ''}
+              </div>
+
+              <div style="text-align:center; padding-top:2px; justify-self:center; min-width:200px;">
+                <div style="font-family:'Amiri', serif; font-size:1.35rem; font-weight:700; color:#0284c7; line-height:1.15;">شهادة خدمة</div>
+                <div style="font-family:'Outfit', -apple-system, sans-serif; font-size:1.25rem; font-weight:800; color:#0f172a; letter-spacing:0.02em; line-height:1.1;">SERVICE CERTIFICATE</div>
+                <div style="font-size:0.60rem; color:#64748b; font-weight:700; margin-top:2px; letter-spacing:0.04em; text-transform:uppercase;">
+                  Official Certificate of Employment Period &amp; Service Record
+                </div>
+              </div>
+
+              <div style="text-align:right; justify-self:end;">
+                <div style="font-size:0.88rem; font-weight:800; color:#0284c7; font-family:monospace; margin-bottom:2px;" contenteditable="true" spellcheck="false" title="Click to edit reference #">
+                  Ref: ${escapeHtml(refNo)}
+                </div>
+                <div style="display:inline-block; font-size:0.58rem; font-weight:800; color:${hasEnded ? '#b91c1c' : '#15803d'}; background:${hasEnded ? 'rgba(239,68,68,0.10)' : 'rgba(34,197,94,0.12)'}; border:1px solid ${hasEnded ? 'rgba(239,68,68,0.3)' : 'rgba(34,197,94,0.3)'}; border-radius:3px; padding:1px 5px; text-transform:uppercase; margin-bottom:3px;">
+                  ${hasEnded ? 'Service Ended' : 'Currently In Service'}
+                </div>
+                <table style="margin-left:auto; font-size:0.66rem; color:#475569; border-collapse:collapse;">
+                  <tr>
+                    <td style="padding:1px 3px 1px 0; font-weight:600; text-align:right;">Date:</td>
+                    <td style="padding:1px 0; font-weight:700; color:#0f172a; text-align:right;" contenteditable="true" spellcheck="false">${escapeHtml(todayEn)}</td>
+                    <td style="padding:1px 0 1px 3px; font-family:'Amiri', serif; font-size:0.72rem; text-align:right;">:التاريخ</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:1px 3px 1px 0; font-weight:600; text-align:right;">Employee #:</td>
+                    <td style="padding:1px 0; font-weight:700; color:#0f172a; text-align:right; font-family:monospace;">${escapeHtml(emp.employee_no || '—')}</td>
+                    <td style="padding:1px 0 1px 3px; font-family:'Amiri', serif; font-size:0.72rem; text-align:right;">:الرقم الوظيفي</td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+
+            <!-- Bilingual Certification Statement -->
+            <table style="width:100%; border-collapse:collapse; margin-bottom:6px; background:#ffffff; border:1px solid #e2e8f0;">
+              <tr>
+                <td style="width:49%; vertical-align:top; padding:6px 8px; font-size:0.70rem; line-height:1.45; color:#334155; text-align:justify;" contenteditable="true" spellcheck="false">
+                  ${escapeHtml(compName)} certifies that the under mentioned individual ${hasEnded ? `was in the service of the company from <strong>${escapeHtml(joiningEn)}</strong> to the end of his employment on <strong>${escapeHtml(leavingEn)}</strong>` : `is in the service of the company from <strong>${escapeHtml(joiningEn)}</strong> till date`}.
+                </td>
+                <td style="width:2%; vertical-align:stretch; padding:0; text-align:center;">
+                  <div style="background:#0284c7; width:2px; height:100%; min-height:48px; margin:0 auto; border-radius:1px;"></div>
+                </td>
+                <td style="width:49%; vertical-align:top; padding:6px 8px; font-size:0.74rem; line-height:1.5; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false">
+                  تشهد ${escapeHtml(isIndia ? 'شركة أشاز للهندسة' : 'شركة ريان الهندسيه و للمقاولات - ذ م م - ش ش و')} بأن الفرد المذكور أدناه ${hasEnded ? `كان في خدمة الشركة من تاريخ <strong>${escapeHtml(emp.date_of_joining || '—')}</strong> إلى نهاية خدمته بتاريخ <strong>${escapeHtml(endDate)}</strong>` : `في خدمة الشركة من تاريخ <strong>${escapeHtml(emp.date_of_joining || '—')}</strong> حتى تاريخه`}.
+                </td>
+              </tr>
+            </table>
+
+            <!-- 2-Column Particulars Cards -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px;">
+              <div style="border:1px solid #cbd5e1; border-top:3px solid #0284c7; border-radius:4px; background:#f8fafc; padding:5px 8px; font-size:0.70rem; line-height:1.45;">
+                <div style="font-weight:800; font-size:0.68rem; color:#0284c7; text-transform:uppercase; margin-bottom:3px;">EMPLOYEE PARTICULARS</div>
+                <div style="color:#0f172a; font-weight:800; font-size:0.78rem; margin-bottom:2px;" contenteditable="true" spellcheck="false">Name: ${escapeHtml(empNameEn)}</div>
+                <div style="color:#334155;"><strong>Job Title:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(jobEn)}</span></div>
+                <div style="color:#334155;"><strong>Date of Joining:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(joiningEn)}</span></div>
+                <div style="color:#334155;"><strong>Date of Leaving:</strong> <span contenteditable="true" spellcheck="false" style="${hasEnded ? 'color:#ef4444; font-weight:700;' : ''}">${escapeHtml(leavingEn)}</span></div>
+                <div style="color:#334155;"><strong>Nationality:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(natEn)}</span></div>
+                <div style="color:#334155;"><strong>Passport No:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(passport)}</span></div>
+                <div style="color:#334155;"><strong>Emirates ID:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(eid)}</span></div>
+              </div>
+              <div style="border:1px solid #cbd5e1; border-top:3px solid #0f172a; border-radius:4px; background:#f8fafc; padding:5px 8px; font-size:0.74rem; line-height:1.5; direction:rtl; text-align:right; font-family:'Amiri', serif;">
+                <div style="font-weight:800; font-size:0.68rem; color:#0f172a; text-transform:uppercase; margin-bottom:3px;">تفاصيل الموظف</div>
+                <div style="color:#0f172a; font-weight:800; font-size:0.82rem; margin-bottom:2px;" contenteditable="true" spellcheck="false">الاسم: ${escapeHtml(empNameAr)}</div>
+                <div style="color:#334155;"><strong>المسمى الوظيفي:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(jobAr)}</span></div>
+                <div style="color:#334155;"><strong>تاريخ التعيين:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(emp.date_of_joining || '—')}</span></div>
+                <div style="color:#334155;"><strong>تاريخ انتهاء الخدمة:</strong> <span contenteditable="true" spellcheck="false" style="${hasEnded ? 'color:#ef4444; font-weight:700;' : ''}">${escapeHtml(hasEnded ? endDate : 'حتى تاريخه')}</span></div>
+                <div style="color:#334155;"><strong>الجنسية:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(natAr)}</span></div>
+                <div style="color:#334155;"><strong>رقم الجواز:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(passport)}</span></div>
+                <div style="color:#334155;"><strong>الهوية الإماراتية:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(eid)}</span></div>
+              </div>
+            </div>
+
+            <!-- Purpose Disclaimer (Bilingual) -->
+            <table style="width:100%; border-collapse:collapse; margin-bottom:6px; background:#f8fafc; border:1px solid #e2e8f0;">
+              <tr>
+                <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.68rem; line-height:1.4; color:#334155; text-align:justify;" contenteditable="true" spellcheck="false">
+                  This certificate is issued for whatever purpose it may serve, with no liability towards the company.
+                </td>
+                <td style="width:2%; vertical-align:stretch; padding:0; text-align:center;">
+                  <div style="background:#0284c7; width:2px; height:100%; min-height:32px; margin:0 auto; border-radius:1px;"></div>
+                </td>
+                <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.72rem; line-height:1.45; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false">
+                  وقد أصدرت هذه الشهادة لكي تستعمل لأي غرض كان، دون تحمل الشركة أدنى مسؤولية تجاه الغير.
+                </td>
+              </tr>
+            </table>
+
+            <!-- Best Regards + Signature & Stamp -->
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:4px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
+              <div style="font-size:0.68rem; color:#334155;">
+                <div style="font-weight:800; color:#0f172a; margin-bottom:2px;">Best Regards,</div>
+                <div style="font-size:0.62rem; color:#64748b;">For ${escapeHtml(compName)}</div>
+              </div>
+              <div style="text-align:center; min-width:255px; position:relative;">
+                ${this.renderSignatureStampBlock ? this.renderSignatureStampBlock({
+                  wrapId: 'service-cert-stamp-sign-wrap',
+                  stampSrc: '/assets/docs/rayan-people-culture-stamp.png',
+                  stampAlt: 'Rayan Group People & Culture Stamp',
+                  arabicTitle: 'ارشد عالم شيخ',
+                  title: 'Arshad Alam Shaikh',
+                  arabicSubtitle: 'الرئيس التنفيذي لقطاع الموارد البشرية و الثقافة المؤسسية',
+                  subtitle: 'Chief Officer of People &amp; Culture',
+                  width: 255,
+                  height: 58,
+                  sigWidth: 112,
+                  sigLeft: 20,
+                  stampSize: 84,
+                  stampRight: 2,
+                  stampTop: -8,
+                  showDivider: true,
+                  editable: true
+                }) : ''}
+              </div>
+            </div>
+
+            <!-- Group Includes 4 Logos Strip -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:0.60rem; color:#64748b; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">
+              <div style="font-weight:700; color:#475569;">* The Group Includes:</div>
+              <img src="/assets/docs/rayan-group-four-logos-strip.png" alt="Rayan Group Subsidiaries" style="height:18px; width:auto; max-width:280px; object-fit:contain;">
+              <div style="font-family:'Amiri', serif; font-weight:700; direction:rtl; font-size:0.68rem; color:#475569;">*تشمل المجموعة</div>
+            </div>
+
+            <!-- Bilingual Notes + Best Wishes -->
+            <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:12px; align-items:flex-start; margin-bottom:4px;">
+              <div style="font-size:0.58rem; color:#64748b; line-height:1.3;">
+                <div style="font-weight:700; color:#0f172a; margin-bottom:1px;">Important Certification Notes / ملاحظات هامة:</div>
+                <div style="display:flex; justify-content:space-between; gap:8px;">
+                  <div style="width:50%;" contenteditable="true" spellcheck="false">
+                    • Any amendment or erasure revokes this certificate.<br>
+                    • This certificate is valid only with the original company logo.<br>
+                    • Official electronic certificate with system verification.
+                  </div>
+                  <div style="width:50%; direction:rtl; text-align:right; font-family:'Amiri', serif; font-size:0.64rem;" contenteditable="true" spellcheck="false">
+                    • أي شطب أو تعديل في هذه الشهادة يلغيها.<br>
+                    • هذه الشهادة صحيحة فقط مع شعار الشركة الأصلي.<br>
+                    • أصدرت هذه الشهادة عبر النظام مع رمز التحقق الإلكتروني.
+                  </div>
+                </div>
+              </div>
+              <div style="font-size:0.60rem; color:#475569; line-height:1.3; text-align:right;">
+                <div style="font-weight:700; color:#0f172a;">Best wishes</div>
+                <div style="font-weight:800; color:#0f172a;">RAYAN Group Team</div>
+                <div style="color:#64748b;">Abu Dhabi, U.A.E</div>
+                <div style="color:#64748b;">Hotline : +971 2 565 4497</div>
+                <div><a href="mailto:info@rayan-group.com" style="color:#0284c7; text-decoration:none;">info@rayan-group.com</a></div>
+                <div><a href="http://rayan-group.com" style="color:#0284c7; text-decoration:none;">http://rayan-group.com</a></div>
+              </div>
+            </div>
+
+            <!-- Fixed Footer Line -->
+            <div style="border-top:1px solid #e2e8f0; padding-top:2px; display:flex; justify-content:space-between; align-items:center; font-size:0.56rem; color:#94a3b8;">
+              <div># ${escapeHtml(refNo)}</div>
+              <div>This is an official system-generated certificate and does not require a physical signature when verified online.</div>
+              <div>Page 1 of 1</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.getModalContainer().innerHTML = modalHtml;
+    document.body.classList.add('fin-doc-open');
+    if (this.setActiveDocumentTitle) this.setActiveDocumentTitle(scDocNo, 'Service Certificate', emp.name);
   };
 
   proto.toggleCertSalaryDisplay = function (certId) {
@@ -6561,6 +6867,7 @@ export function registerPayrollModules(FinanceApp) {
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openPOPrintModal()">Purchase Order</button>
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openPayslipPrintModal()">Employee Pay Slip</button>
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openEmploymentCertificatePrintModal()">Emp Cert</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openServiceCertificatePrintModal()">Service Cert</button>
               <button type="button" class="fin-doc-pill-btn active" onclick="window.finApp.openLetterOfAssignmentPrintModal('${loa.id}')">Assignment Letter</button>
             </div>
           </div>
