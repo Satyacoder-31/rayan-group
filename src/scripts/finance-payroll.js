@@ -6202,7 +6202,11 @@ export function registerPayrollModules(FinanceApp) {
 
     if (kind === 'emp') {
       if (!Array.isArray(this.db.employment_certificates)) this.db.employment_certificates = [];
-      let cert = this.db.employment_certificates.find(c => c.id === recordId || c.ref_no === recordId);
+      const paperName = (fields.employee_name_en || '').toLowerCase();
+      let cert = this.db.employment_certificates.find(c => c.id === recordId || c.ref_no === recordId)
+        || this.db.employment_certificates.find(c => recordId && c.employee_id === recordId)
+        || this.db.employment_certificates.find(c => paperName && String(c.employee_name_en || '').toLowerCase() === paperName)
+        || this.db.employment_certificates.find(c => recordId && c.id === 'cert-' + recordId);
       if (!cert) {
         cert = { id: recordId || `cert-${Date.now()}`, status: 'Issued', created_at: new Date().toISOString() };
         this.db.employment_certificates.unshift(cert);
