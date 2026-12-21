@@ -6252,7 +6252,8 @@ export function registerPayrollModules(FinanceApp) {
         if (k === 'date_of_joining' || k === 'end_date') {
           const d = new Date(fields[k]);
           if (!isNaN(d.getTime())) {
-            const iso = d.toISOString().slice(0, 10);
+            // Build ISO from LOCAL date parts (toISOString would shift by timezone)
+            const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
             emp[k] = iso;
             if (k === 'end_date') emp.resignation_date = iso;
           }
