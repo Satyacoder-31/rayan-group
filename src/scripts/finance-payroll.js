@@ -5477,6 +5477,7 @@ export function registerPayrollModules(FinanceApp) {
             nationality_en: emp.nationality || 'India',
             nationality_ar: emp.nationality_ar || 'هندي',
             passport_no: emp.passport_no || 'S3552106',
+            eid: emp.emirates_id || '',
             basic_salary: Number(emp.basic_salary) || 9500.00,
             accommodation_allowance: Number(emp.accommodation_allowance) || 5500.00,
             total_salary: (Number(emp.basic_salary) || 9500) + (Number(emp.accommodation_allowance) || 5500),
@@ -5532,6 +5533,9 @@ export function registerPayrollModules(FinanceApp) {
     const issuedToEn = cert.issued_to_en || 'Whom It May Concern';
     const issuedToAr = cert.issued_to_ar || 'لمن يهمه الأمر';
 
+    const isIndia = cert.company_id === 'ashaz-eng-in';
+    const hasEnded = Boolean(cert.end_date_en || cert.end_date_ar) || ['resigned', 'terminated'].includes(String(cert.employment_status || '').toLowerCase());
+    const compNameLabel = () => (isIndia ? 'ASHAZ ENGINEERING LTD' : 'RAYAN ENGINEERING AND CONTRACTING LLC SPC');
     const basicVal = Number(cert.basic_salary) || 9500;
     const accVal = Number(cert.accommodation_allowance) || 5500;
     const totalVal = basicVal + accVal;
@@ -5623,6 +5627,9 @@ export function registerPayrollModules(FinanceApp) {
             <button type="button" class="fin-btn-print-action" style="background:#0284c7; color:#ffffff; border-color:#0284c7; font-weight:700; font-size:0.75rem;" onclick="window.finApp.openEditEmploymentCertModal('${cert.id}')">
               <span>✏️</span> Edit Certificate (Form)
             </button>
+            <button type="button" class="fin-btn-print-action" style="color:#10b981; border-color:rgba(16,185,129,0.45); font-weight:700;" onclick="window.finApp.saveCertificateEdits('emp', '${escapeHtml(cert.id)}')" title="Save all click-edited fields on this certificate permanently">
+              <span>💾</span> Save Edits
+            </button>
             <button type="button" class="fin-btn-print-primary" onclick="window.finApp ? window.finApp.printDocument() : window.print()">
               <span>🖨️</span> Print / Save as PDF
             </button>
@@ -5701,126 +5708,90 @@ export function registerPayrollModules(FinanceApp) {
               </div>
             </div>
 
-            <!-- 2-Column Corporate Info Cards -->
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px;">
-              <!-- Card 1: English Particulars -->
-              <div style="border:1px solid #cbd5e1; border-top:3px solid #0284c7; border-radius:4px; background:#f8fafc; padding:5px 8px; font-size:0.68rem; line-height:1.35;">
-                <div style="font-weight:800; font-size:0.68rem; color:#0284c7; text-transform:uppercase; margin-bottom:3px; display:flex; justify-content:space-between;">
-                  <span>EMPLOYEE PARTICULARS</span>
-                  <span style="font-size:0.60rem; color:#64748b;">CIVIL / ENGINEERING</span>
-                </div>
-                <div style="color:#0f172a; font-weight:800; font-size:0.76rem; margin-bottom:2px;" contenteditable="true" spellcheck="false">
-                  ${escapeHtml(cert.employee_name_en || 'Bakhteyar Alam Mokhtar Ahmad')}
-                </div>
-                <div style="color:#334155;"><strong>Job Title:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(cert.job_title_en || 'Civil Engineer')}</span></div>
-                <div style="color:#334155;"><strong>Joining Date:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(cert.joining_date_en || '07/08/2025')}</span></div>
-                ${cert.end_date_en ? `
-                  <div style="color:#334155;"><strong>End / Relieved Date:</strong> <span contenteditable="true" spellcheck="false" style="color:#ef4444; font-weight:700;">${escapeHtml(cert.end_date_en)}</span></div>
-                ` : ''}
-                <div style="color:#334155;"><strong>Nationality:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(cert.nationality_en || 'India')}</span></div>
-                <div style="color:#334155;"><strong>Passport No:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(cert.passport_no || 'S3552106')}</span></div>
-                ${isWithoutSalary ? `
-                  <div style="color:#334155; margin-top:1px;"><strong>Employment Status:</strong> <span style="color:${((cert.employment_status || '').toLowerCase() === 'resigned' || (cert.employment_status || '').toLowerCase() === 'terminated') ? '#ef4444' : '#15803d'}; font-weight:700;" contenteditable="true" spellcheck="false">${((cert.employment_status || '').toLowerCase() === 'resigned' || (cert.employment_status || '').toLowerCase() === 'terminated') ? 'Resigned / Relieved' : 'Active / Currently On-Duty'}</span></div>
-                ` : `
-                  <div style="color:#334155; margin-top:1px;"><strong>Monthly Salary:</strong> <span style="font-weight:700; color:#0f172a;" contenteditable="true" spellcheck="false">${totalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED</span></div>
-                `}
+            <!-- To: Addressee Line -->
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; font-size:0.78rem;">
+              <div style="font-weight:700; color:#0f172a;">
+                To: <span contenteditable="true" spellcheck="false" data-cert-field="issued_to_en">${escapeHtml(issuedToEn)}</span>
               </div>
-
-              <!-- Card 2: Arabic Particulars (RTL) -->
-              <div style="border:1px solid #cbd5e1; border-top:3px solid #0f172a; border-radius:4px; background:#f8fafc; padding:5px 8px; font-size:0.68rem; line-height:1.35; direction:rtl; text-align:right;">
-                <div style="font-weight:800; font-size:0.68rem; color:#0f172a; text-transform:uppercase; margin-bottom:3px; display:flex; justify-content:space-between; font-family:'Amiri', serif;">
-                  <span>تفاصيل الموظف والوظيفة</span>
-                  <span style="font-size:0.60rem; color:#64748b;">الهندسة المدنية</span>
-                </div>
-                <div style="color:#0f172a; font-weight:800; font-size:0.80rem; margin-bottom:2px; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false">
-                  ${escapeHtml(cert.employee_name_ar || 'بختيار عالم مختار احمد')}
-                </div>
-                <div style="color:#334155; font-family:'Amiri', serif; font-size:0.72rem;"><strong>المسمى الوظيفي:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(cert.job_title_ar || 'مهندس مدني')}</span></div>
-                <div style="color:#334155; font-family:'Amiri', serif; font-size:0.72rem;"><strong>تاريخ التعيين:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(cert.joining_date_ar || '07-08-2025')}</span></div>
-                ${cert.end_date_ar ? `
-                  <div style="color:#334155; font-family:'Amiri', serif; font-size:0.72rem;"><strong>تاريخ انتهاء الخدمة:</strong> <span contenteditable="true" spellcheck="false" style="color:#ef4444; font-weight:700;">${escapeHtml(cert.end_date_ar)}</span></div>
-                ` : ''}
-                <div style="color:#334155; font-family:'Amiri', serif; font-size:0.72rem;"><strong>الجنسية:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(cert.nationality_ar || 'هندي')}</span></div>
-                <div style="color:#334155; font-family:'Amiri', serif; font-size:0.72rem;"><strong>رقم الجواز:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(cert.passport_no || 'S3552106')}</span></div>
-                ${isWithoutSalary ? `
-                  <div style="color:#334155; font-family:'Amiri', serif; font-size:0.72rem; margin-top:1px;"><strong>الحالة الوظيفية:</strong> <span style="color:${((cert.employment_status || '').toLowerCase() === 'resigned' || (cert.employment_status || '').toLowerCase() === 'terminated') ? '#ef4444' : '#15803d'}; font-weight:700;" contenteditable="true" spellcheck="false">${((cert.employment_status || '').toLowerCase() === 'resigned' || (cert.employment_status || '').toLowerCase() === 'terminated') ? 'مستقيل / انتهت خدمته' : 'على رأس عمله (نشط)'}</span></div>
-                ` : `
-                  <div style="color:#334155; font-family:'Amiri', serif; font-size:0.72rem; margin-top:1px;"><strong>الراتب الشهري:</strong> <span style="font-weight:700; color:#0f172a;" contenteditable="true" spellcheck="false">${totalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} درهم</span></div>
-                `}
+              <div style="font-family:'Amiri', serif; font-size:0.84rem; font-weight:700; direction:rtl;">
+                :إلى <span contenteditable="true" spellcheck="false" data-cert-field="issued_to_ar" style="font-family:'Amiri', serif;">${escapeHtml(issuedToAr)}</span>
               </div>
             </div>
 
             <!-- Official Bilingual Certification Statement -->
-            <table style="width:100%; border-collapse:collapse; margin-bottom:6px; background:#ffffff; border:1px solid #e2e8f0; border-radius:4px;">
+            <table style="width:100%; border-collapse:collapse; margin-bottom:6px; background:#ffffff; border:1px solid #e2e8f0;">
               <tr>
-                <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.67rem; line-height:1.35; color:#334155; text-align:justify;" contenteditable="true" spellcheck="false">
-                  ${isWithoutSalary ? `
-                    RAYAN Engineering and Contracting l.l.c- s.p.c, a subsidiary of RAYAN Group, certifies that the under mentioned employee is currently in the active service of the company as <strong>${escapeHtml(cert.job_title_en || 'Civil Engineer')}</strong> since <strong>${escapeHtml(cert.joining_date_en || '07/08/2025')}</strong>. This certificate is issued upon request of the employee to be presented to <strong>${escapeHtml(issuedToEn)}</strong>, with no financial liability on the part of the company.
-                  ` : `
-                    RAYAN Engineering and Contracting l.l.c- s.p.c, a subsidiary of RAYAN Group, certifies that the under mentioned employee is currently in the service of the company and receiving a monthly salary as detailed below. This certificate is issued upon request of the employee to be presented to <strong>${escapeHtml(issuedToEn)}</strong>, with no responsibility on the part of the company.
-                  `}
+                <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.70rem; line-height:1.45; color:#334155; text-align:justify;" contenteditable="true" spellcheck="false">
+                  ${escapeHtml(compNameLabel())} certifies that the under mentioned employee ${hasEnded ? `was in the service of the company from <strong>${escapeHtml(cert.joining_date_en || '—')}</strong> to the end of his employment on <strong>${escapeHtml(cert.end_date_en || '—')}</strong>` : `is currently in the service of the company`}.
                 </td>
                 <td style="width:2%; vertical-align:stretch; padding:0; text-align:center;">
                   <div style="background:#0284c7; width:2px; height:100%; min-height:48px; margin:0 auto; border-radius:1px;"></div>
                 </td>
-                <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.70rem; line-height:1.38; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false">
-                  ${isWithoutSalary ? `
-                    تشهد شركة ريان الهندسيه و للمقاولات - ذ م م - ش ش و إحدى شركات مجموعة رايان بأن الموظف المذكور يعمل لدينا بمهنة <strong>${escapeHtml(cert.job_title_ar || 'مهندس مدني')}</strong> منذ تاريخ <strong>${escapeHtml(cert.joining_date_ar || '07-08-2025')}</strong> ولا يزال على رأس عمله حتى تاريخه. وقد أعطيت له هذه الشهادة بناء على طلبه لتقديمها إلى <strong>${escapeHtml(issuedToAr)}</strong>، دون تحمل الشركة أدنى مسؤولية مالية تجاه الغير.
-                  ` : `
-                    تشهد شركة ريان الهندسيه و للمقاولات - ذ م م - ش ش و إحدى شركات مجموعة رايان بأن الموظف المذكور يعمل لدينا، ولايزال على رأس عمله حتّى تاريخه ويتقاضى راتب شهري كما يلي. وقد أعطيت له هذه الشهادة بناء على طلبه لتقديمها إلى <strong>${escapeHtml(issuedToAr)}</strong>، دون تحمل الشركة أدنى مسؤولية تجاه الغير.
-                  `}
+                <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.74rem; line-height:1.5; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false">
+                  ${escapeHtml(isIndia ? 'شركة أشاز للهندسة' : 'شركة ريان الهندسيه و للمقاولات - ذ م م - ش ش و')} تشهد أن الموظف المذكور أدناه ${hasEnded ? `كان في خدمة الشركة من تاريخ <strong>${escapeHtml(cert.joining_date_ar || '—')}</strong> إلى نهاية خدمته بتاريخ <strong>${escapeHtml(cert.end_date_ar || '—')}</strong>` : `يعمل لدينا ولا يزال على رأس عمله حتى تاريخه`}.
                 </td>
               </tr>
             </table>
 
-            <!-- Corporate Remuneration Section (Only shown when With Salary) -->
-            <div id="emp-cert-salary-section" style="display:${isWithoutSalary ? 'none' : 'block'};">
-              <!-- Corporate Remuneration Table -->
-              <table style="width:100%; border-collapse:collapse; font-size:0.68rem; margin-bottom:6px; border:1px solid #cbd5e1;">
-                <thead>
-                  <tr style="background:#0f172a; color:#ffffff; font-weight:700; font-size:0.64rem; text-transform:uppercase; letter-spacing:0.03em;">
-                    <th style="padding:4px 6px; width:30px; text-align:center; border-right:1px solid #334155;">#</th>
-                    <th style="padding:4px 6px; text-align:left; border-right:1px solid #334155;">Salary Breakdown &amp; Allowances / تفاصيل الراتب والبدلات</th>
-                    <th style="padding:4px 6px; width:120px; text-align:center; border-right:1px solid #334155;">Frequency / الدورية</th>
-                    <th style="padding:4px 8px; width:140px; text-align:right;">Monthly Amount (${curr})</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr style="border-bottom:1px solid #e2e8f0;">
-                    <td style="padding:3px 6px; text-align:center; color:#64748b; font-weight:700; border-right:1px solid #e2e8f0;">1</td>
-                    <td style="padding:3px 6px; border-right:1px solid #e2e8f0;">
-                      <div style="font-weight:700; color:#0f172a;">BASIC SALARY <span style="font-family:'Amiri', serif; font-size:0.72rem; color:#475569;">(راتب اساسي)</span></div>
-                      <div style="font-size:0.60rem; color:#64748b;">Fixed primary contractual salary</div>
-                    </td>
-                    <td style="padding:3px 6px; text-align:center; color:#475569; border-right:1px solid #e2e8f0;">Monthly / شهري</td>
-                    <td style="padding:3px 8px; text-align:right; font-weight:700; color:#0f172a; font-family:monospace;" contenteditable="true" spellcheck="false">${basicVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                  </tr>
-                  <tr style="border-bottom:1px solid #e2e8f0; background:#f8fafc;">
-                    <td style="padding:3px 6px; text-align:center; color:#64748b; font-weight:700; border-right:1px solid #e2e8f0;">2</td>
-                    <td style="padding:3px 6px; border-right:1px solid #e2e8f0;">
-                      <div style="font-weight:700; color:#0f172a;">ACCOMMODATION ALLOWANCE <span style="font-family:'Amiri', serif; font-size:0.72rem; color:#475569;">(علاوة سكن)</span></div>
-                      <div style="font-size:0.60rem; color:#64748b;">Company provided accommodation allowance</div>
-                    </td>
-                    <td style="padding:3px 6px; text-align:center; color:#475569; border-right:1px solid #e2e8f0;">Monthly / شهري</td>
-                    <td style="padding:3px 8px; text-align:right; font-weight:700; color:#0f172a; font-family:monospace;" contenteditable="true" spellcheck="false">${accVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                  </tr>
-                  <tr style="background:#e0f2fe; border-top:1.5px solid #0284c7; font-weight:800;">
-                    <td colspan="2" style="padding:4px 6px; color:#0369a1; border-right:1px solid #bae6fd;">
-                      <span>TOTAL GROSS MONTHLY SALARY : </span>
-                      <span style="font-family:'Amiri', serif; font-size:0.74rem;">(إجمالي الراتب الشهري)</span>
-                    </td>
-                    <td style="padding:4px 6px; text-align:center; color:#0369a1; border-right:1px solid #bae6fd;">AED DIRHAM</td>
-                    <td style="padding:4px 8px; text-align:right; color:#0369a1; font-size:0.80rem; font-family:monospace;" contenteditable="true" spellcheck="false">${totalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curr}</td>
-                  </tr>
-                </tbody>
-              </table>
+            <!-- Employee Particulars (Bilingual Rows) -->
+            <table style="width:100%; border-collapse:collapse; font-size:0.72rem; margin-bottom:6px; border:1px solid #cbd5e1;">
+              <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:4px 8px; width:34%; font-weight:600; color:#475569; background:#f8fafc; border-right:1px solid #e2e8f0;">Name :الاسم</td>
+                <td style="padding:4px 8px; font-weight:800; color:#0f172a; border-right:1px solid #e2e8f0;" contenteditable="true" spellcheck="false" data-cert-field="employee_name_en">${escapeHtml(cert.employee_name_en || '—')}</td>
+                <td style="padding:4px 8px; width:20%; font-family:'Amiri', serif; font-size:0.78rem; font-weight:700; text-align:right; color:#0f172a;" contenteditable="true" spellcheck="false" data-cert-field="employee_name_ar">${escapeHtml(cert.employee_name_ar || '—')}</td>
+              </tr>
+              <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc; border-right:1px solid #e2e8f0;">Job Title :المسمى الوظيفي</td>
+                <td style="padding:4px 8px; color:#334155; border-right:1px solid #e2e8f0;" contenteditable="true" spellcheck="false" data-cert-field="job_title_en">${escapeHtml(cert.job_title_en || '—')}</td>
+                <td style="padding:4px 8px; font-family:'Amiri', serif; font-size:0.76rem; text-align:right; color:#334155;" contenteditable="true" spellcheck="false" data-cert-field="job_title_ar">${escapeHtml(cert.job_title_ar || '—')}</td>
+              </tr>
+              <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc; border-right:1px solid #e2e8f0;">Nationality :الجنسية</td>
+                <td style="padding:4px 8px; color:#334155; border-right:1px solid #e2e8f0;" contenteditable="true" spellcheck="false" data-cert-field="nationality_en">${escapeHtml(cert.nationality_en || '—')}</td>
+                <td style="padding:4px 8px; font-family:'Amiri', serif; font-size:0.76rem; text-align:right; color:#334155;" contenteditable="true" spellcheck="false" data-cert-field="nationality_ar">${escapeHtml(cert.nationality_ar || '—')}</td>
+              </tr>
+              <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc; border-right:1px solid #e2e8f0;">Date of Joining :تاريخ التعيين</td>
+                <td style="padding:4px 8px; color:#334155;" contenteditable="true" spellcheck="false" data-cert-field="joining_date_en">${escapeHtml(cert.joining_date_en || '—')}</td>
+                <td style="padding:4px 8px; font-family:'Amiri', serif; font-size:0.76rem; text-align:right; color:#334155;" contenteditable="true" spellcheck="false" data-cert-field="joining_date_ar">${escapeHtml(cert.joining_date_ar || '—')}</td>
+              </tr>
+              ${hasEnded ? `
+              <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc; border-right:1px solid #e2e8f0;">Date of Leaving :تاريخ انتهاء الخدمة</td>
+                <td style="padding:4px 8px; color:#ef4444; font-weight:700;" contenteditable="true" spellcheck="false" data-cert-field="end_date_en">${escapeHtml(cert.end_date_en || '—')}</td>
+                <td style="padding:4px 8px; font-family:'Amiri', serif; font-size:0.76rem; text-align:right; color:#ef4444; font-weight:700;" contenteditable="true" spellcheck="false" data-cert-field="end_date_ar">${escapeHtml(cert.end_date_ar || '—')}</td>
+              </tr>
+              ` : ''}
+              <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc; border-right:1px solid #e2e8f0;">ID No (Emirates ID) :رقم الهوية</td>
+                <td style="padding:4px 8px; color:#334155; font-family:monospace; font-weight:700; border-right:1px solid #e2e8f0;" contenteditable="true" spellcheck="false" data-cert-field="eid">${escapeHtml(cert.eid || '—')}</td>
+                <td style="padding:4px 8px; font-family:'Amiri', serif; font-size:0.76rem; text-align:right; color:#334155;">:الهوية الإماراتية</td>
+              </tr>
+              <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc; border-right:1px solid #e2e8f0;">Passport No :رقم الجواز</td>
+                <td style="padding:4px 8px; color:#334155; font-family:monospace; font-weight:700; border-right:1px solid #e2e8f0;" contenteditable="true" spellcheck="false" data-cert-field="passport_no">${escapeHtml(cert.passport_no || '—')}</td>
+                <td style="padding:4px 8px; font-family:'Amiri', serif; font-size:0.76rem; text-align:right; color:#334155;">:رقم الجواز</td>
+              </tr>
+              <tr id="emp-cert-salary-row" style="background:#e0f2fe; border-top:1.5px solid #0284c7; font-weight:800; ${isWithoutSalary ? 'display:none;' : ''}">
+                <td style="padding:4px 8px; color:#0369a1; border-right:1px solid #bae6fd;">Total Monthly salary :مجموع الراتب الشهري</td>
+                <td colspan="2" style="padding:4px 8px; color:#0369a1; font-size:0.82rem; font-family:monospace;" contenteditable="true" spellcheck="false" data-cert-field="total_salary_text">${totalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curr} Dirham Only</td>
+              </tr>
+            </table>
 
-              <!-- Amount in words banner -->
-              <div style="border:1px solid #e2e8f0; background:#f8fafc; border-radius:4px; padding:3px 8px; font-size:0.64rem; color:#334155; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
-                <div><strong>Total In Words:</strong> <span contenteditable="true" spellcheck="false">Fifteen Thousand AE Dirham Only.</span></div>
-                <div style="direction:rtl; font-family:'Amiri', serif; font-size:0.72rem;"><strong>المبلغ بالحروف:</strong> <span contenteditable="true" spellcheck="false">خمسة عشر ألف درهم إماراتي فقط لا غير.</span></div>
-              </div>
-            </div>
+            <!-- Purpose Disclaimer (Bilingual) -->
+            <table style="width:100%; border-collapse:collapse; margin-bottom:6px; background:#f8fafc; border:1px solid #e2e8f0;">
+              <tr>
+                <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.68rem; line-height:1.4; color:#334155; text-align:justify;" contenteditable="true" spellcheck="false" data-cert-field="purpose">
+                  ${escapeHtml(cert.purpose || 'This certificate is issued upon the request of the employee for whatever purpose it may serve, with no responsibility on the part of the company.')}
+                </td>
+                <td style="width:2%; vertical-align:stretch; padding:0; text-align:center;">
+                  <div style="background:#0284c7; width:2px; height:100%; min-height:32px; margin:0 auto; border-radius:1px;"></div>
+                </td>
+                <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.72rem; line-height:1.45; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false" data-cert-field="purpose_ar">
+                  ${escapeHtml(cert.purpose_ar || 'وقد أعطيت له هذه الشهادة بناء على طلبه، دون تحمل الشركة أدنى مسؤولية تجاه الغير.')}
+                </td>
+              </tr>
+            </table>
 
             <!-- Signatory & Official People & Culture Stamp Box -->
             <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:4px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
@@ -6014,6 +5985,9 @@ export function registerPayrollModules(FinanceApp) {
             <button type="button" class="fin-btn-print-action fin-btn-toggle-stamp" id="btn-toggle-stamp-sign" onclick="window.finApp.toggleDocStampSign()" title="Toggle Stamp &amp; Signature On / Off">
               <span>🔲</span> Toggle Stamp &amp; Sign
             </button>
+            <button type="button" class="fin-btn-print-action" style="color:#10b981; border-color:rgba(16,185,129,0.45); font-weight:700;" onclick="window.finApp.saveCertificateEdits('service', '${escapeHtml(emp.id)}')" title="Save all click-edited fields on this certificate permanently">
+              <span>💾</span> Save Edits
+            </button>
             <button type="button" class="fin-btn-print-primary" onclick="window.finApp ? window.finApp.printDocument() : window.print()">
               <span>🖨️</span> Print / Save as PDF
             </button>
@@ -6095,21 +6069,21 @@ export function registerPayrollModules(FinanceApp) {
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px;">
               <div style="border:1px solid #cbd5e1; border-top:3px solid #0284c7; border-radius:4px; background:#f8fafc; padding:5px 8px; font-size:0.70rem; line-height:1.45;">
                 <div style="font-weight:800; font-size:0.68rem; color:#0284c7; text-transform:uppercase; margin-bottom:3px;">EMPLOYEE PARTICULARS</div>
-                <div style="color:#0f172a; font-weight:800; font-size:0.78rem; margin-bottom:2px;" contenteditable="true" spellcheck="false">Name: ${escapeHtml(empNameEn)}</div>
-                <div style="color:#334155;"><strong>Job Title:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(jobEn)}</span></div>
+                <div style="color:#0f172a; font-weight:800; font-size:0.78rem; margin-bottom:2px;" contenteditable="true" spellcheck="false" data-sc-field="name">Name: ${escapeHtml(empNameEn)}</div>
+                <div style="color:#334155;"><strong>Job Title:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="position">${escapeHtml(jobEn)}</span></div>
                 <div style="color:#334155;"><strong>Date of Joining:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(joiningEn)}</span></div>
                 <div style="color:#334155;"><strong>Date of Leaving:</strong> <span contenteditable="true" spellcheck="false" style="${hasEnded ? 'color:#ef4444; font-weight:700;' : ''}">${escapeHtml(leavingEn)}</span></div>
-                <div style="color:#334155;"><strong>Nationality:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(natEn)}</span></div>
-                <div style="color:#334155;"><strong>Passport No:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(passport)}</span></div>
-                <div style="color:#334155;"><strong>Emirates ID:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(eid)}</span></div>
+                <div style="color:#334155;"><strong>Nationality:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="nationality">${escapeHtml(natEn)}</span></div>
+                <div style="color:#334155;"><strong>Passport No:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="passport_no" style="font-family:monospace; font-weight:700;">${escapeHtml(passport)}</span></div>
+                <div style="color:#334155;"><strong>Emirates ID:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="emirates_id" style="font-family:monospace; font-weight:700;">${escapeHtml(eid)}</span></div>
               </div>
               <div style="border:1px solid #cbd5e1; border-top:3px solid #0f172a; border-radius:4px; background:#f8fafc; padding:5px 8px; font-size:0.74rem; line-height:1.5; direction:rtl; text-align:right; font-family:'Amiri', serif;">
                 <div style="font-weight:800; font-size:0.68rem; color:#0f172a; text-transform:uppercase; margin-bottom:3px;">تفاصيل الموظف</div>
-                <div style="color:#0f172a; font-weight:800; font-size:0.82rem; margin-bottom:2px;" contenteditable="true" spellcheck="false">الاسم: ${escapeHtml(empNameAr)}</div>
-                <div style="color:#334155;"><strong>المسمى الوظيفي:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(jobAr)}</span></div>
+                <div style="color:#0f172a; font-weight:800; font-size:0.82rem; margin-bottom:2px;" contenteditable="true" spellcheck="false" data-sc-field="name_ar">الاسم: ${escapeHtml(empNameAr)}</div>
+                <div style="color:#334155;"><strong>المسمى الوظيفي:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="position_ar">${escapeHtml(jobAr)}</span></div>
                 <div style="color:#334155;"><strong>تاريخ التعيين:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(emp.date_of_joining || '—')}</span></div>
                 <div style="color:#334155;"><strong>تاريخ انتهاء الخدمة:</strong> <span contenteditable="true" spellcheck="false" style="${hasEnded ? 'color:#ef4444; font-weight:700;' : ''}">${escapeHtml(hasEnded ? endDate : 'حتى تاريخه')}</span></div>
-                <div style="color:#334155;"><strong>الجنسية:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(natAr)}</span></div>
+                <div style="color:#334155;"><strong>الجنسية:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="nationality_ar">${escapeHtml(natAr)}</span></div>
                 <div style="color:#334155;"><strong>رقم الجواز:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(passport)}</span></div>
                 <div style="color:#334155;"><strong>الهوية الإماراتية:</strong> <span contenteditable="true" spellcheck="false" style="font-family:monospace; font-weight:700;">${escapeHtml(eid)}</span></div>
               </div>
@@ -6207,6 +6181,69 @@ export function registerPayrollModules(FinanceApp) {
     this.getModalContainer().innerHTML = modalHtml;
     document.body.classList.add('fin-doc-open');
     if (this.setActiveDocumentTitle) this.setActiveDocumentTitle(scDocNo, 'Service Certificate', emp.name);
+  };
+
+  // Persist click-edited certificate fields:
+  //  - kind 'emp'     → writes back to the employment certificate record
+  //  - kind 'service' → writes back to the employee profile record
+  proto.saveCertificateEdits = async function (kind, recordId) {
+    const paper = document.querySelector('#fin-doc-print-modal .fin-document-paper');
+    if (!paper) return;
+    const fields = {};
+    paper.querySelectorAll('[data-cert-field], [data-sc-field]').forEach(el => {
+      const f = el.dataset.certField || el.dataset.scField;
+      if (!f) return;
+      const raw = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      // Strip bilingual row prefixes like "Name:" / "الاسم:" that live inside the same span
+      const cleaned = raw.replace(/^(Name|Job Title|To)\s*:\s*/i, '').replace(/^(الاسم|المسمى الوظيفي)\s*:\s*/, '').trim();
+      if (!cleaned || cleaned === '—') return;
+      fields[f] = cleaned;
+    });
+
+    if (kind === 'emp') {
+      if (!Array.isArray(this.db.employment_certificates)) this.db.employment_certificates = [];
+      let cert = this.db.employment_certificates.find(c => c.id === recordId || c.ref_no === recordId);
+      if (!cert) {
+        cert = { id: recordId || `cert-${Date.now()}`, status: 'Issued', created_at: new Date().toISOString() };
+        this.db.employment_certificates.unshift(cert);
+      }
+      Object.keys(fields).forEach(k => {
+        if (k === 'total_salary_text') {
+          const n = parseFloat(String(fields[k]).replace(/[^0-9.]/g, ''));
+          if (Number.isFinite(n) && n > 0) { cert.total_salary = n; cert.salary_option = 'with_salary'; }
+        } else {
+          cert[k] = fields[k];
+        }
+      });
+      cert.updated_at = new Date().toISOString();
+      if (typeof this.saveDatabaseToCache === 'function') this.saveDatabaseToCache();
+      try { await this.syncApi('save_employment_certificate', { certificate: cert }); } catch (err) { console.warn('Cert edit sync warning:', err); }
+      this.showNotification ? this.showNotification('Certificate edits saved permanently.', 'success') : null;
+      return;
+    }
+
+    if (kind === 'service') {
+      const emp = (this.db?.employees || []).find(e => e.id === recordId || e.employee_no === recordId);
+      if (!emp) { this.showNotification ? this.showNotification('Employee not found.', 'error') : null; return; }
+      const map = {
+        employee_name_en: 'name',
+        employee_name_ar: 'name_ar',
+        job_title_en: 'position',
+        job_title_ar: 'position_ar',
+        nationality_en: 'nationality',
+        nationality_ar: 'nationality_ar',
+        passport_no: 'passport_no',
+        emirates_id: 'emirates_id'
+      };
+      Object.keys(fields).forEach(k => {
+        const prop = map[k];
+        if (prop) emp[prop] = fields[k];
+      });
+      emp.updated_at = new Date().toISOString();
+      if (typeof this.saveDatabaseToCache === 'function') this.saveDatabaseToCache();
+      try { await this.syncApi('save_employee', { employee: emp }); } catch (err) { console.warn('Service cert edit sync warning:', err); }
+      this.showNotification ? this.showNotification('Service certificate edits saved to employee profile.', 'success') : null;
+    }
   };
 
   proto.toggleCertSalaryDisplay = function (certId) {
