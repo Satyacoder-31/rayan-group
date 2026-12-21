@@ -5825,16 +5825,19 @@ export function registerPayrollModules(FinanceApp) {
               </div>
             </div>
 
-            <!-- Group Includes 4 Logos Strip -->
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:0.60rem; color:#64748b; border-bottom:1px solid #e2e8f0; padding-bottom:3px;">
-              <div style="font-weight:700; color:#475569;">* The Group Includes:</div>
-              <img src="/assets/docs/rayan-group-four-logos-strip.png" alt="Rayan Group Subsidiaries" style="height:18px; width:auto; max-width:280px; object-fit:contain;">
-              <div style="font-family:'Amiri', serif; font-weight:700; direction:rtl; font-size:0.68rem; color:#475569;">*تشمل المجموعة</div>
-            </div>
+            <!-- Bottom Section: Standard Corporate Best Wishes (Left) & Bilingual Notes (Right) -->
+            <div style="display:grid; grid-template-columns:0.8fr 1.2fr; gap:12px; align-items:flex-start; margin-bottom:4px;">
+              <!-- Left: Standard Corporate Best Wishes (matching Service Certificate) -->
+              <div style="font-size:0.60rem; color:#475569; line-height:1.3;">
+                <div style="font-weight:700; color:#0f172a;">Best wishes</div>
+                <div style="font-weight:800; color:#0f172a;">RAYAN Group Team</div>
+                <div style="color:#64748b;">Abu Dhabi, U.A.E</div>
+                <div style="color:#64748b;">Hotline : +971 2 565 4497</div>
+                <div><a href="mailto:info@rayan-group.com" style="color:#0284c7; text-decoration:none;">info@rayan-group.com</a></div>
+                <div><a href="http://rayan-group.com" style="color:#0284c7; text-decoration:none;">http://rayan-group.com</a></div>
+              </div>
 
-            <!-- Bottom Section: Bilingual Notes (Left) & Standard Corporate Best Wishes (Right) -->
-            <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:12px; align-items:flex-start; margin-bottom:4px;">
-              <!-- Left: Bilingual Official Notes -->
+              <!-- Right: Bilingual Official Notes -->
               <div style="font-size:0.58rem; color:#64748b; line-height:1.3;">
                 <div style="font-weight:700; color:#0f172a; margin-bottom:1px;">Important Certification Notes / ملاحظات هامة:</div>
                 <div style="display:flex; justify-content:space-between; gap:8px;">
@@ -5849,16 +5852,6 @@ export function registerPayrollModules(FinanceApp) {
                     • أصدرت هذه الشهادة عبر النظام مع رمز التحقق الإلكتروني.
                   </div>
                 </div>
-              </div>
-
-              <!-- Right: Standard Corporate Best Wishes (matching Sales Invoice) -->
-              <div style="font-size:0.60rem; color:#475569; line-height:1.3; text-align:right;">
-                <div style="font-weight:700; color:#0f172a;">Best wishes</div>
-                <div style="font-weight:800; color:#0f172a;">RAYAN Group Team</div>
-                <div style="color:#64748b;">Abu Dhabi, U.A.E</div>
-                <div style="color:#64748b;">Hotline : +971 2 565 4497</div>
-                <div><a href="mailto:info@rayan-group.com" style="color:#0284c7; text-decoration:none;">info@rayan-group.com</a></div>
-                <div><a href="http://rayan-group.com" style="color:#0284c7; text-decoration:none;">http://rayan-group.com</a></div>
               </div>
             </div>
 
