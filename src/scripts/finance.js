@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v232';
+    const CURRENT_DB_VERSION = 'v2026_clean_v233';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -29730,7 +29730,7 @@ Scope of Work & Technical Execution:
     return `<img src="${qrApiUrl}" alt="Scan QR Code to Verify" class="doc-qr-code-img" style="width:${size}px !important; height:${size}px !important; min-width:${size}px !important; min-height:${size}px !important; max-width:${size}px !important; max-height:${size}px !important; flex-shrink:0 !important; object-fit:contain; border-radius:4px; border:1px solid #cbd5e1; background:#ffffff; display:block; box-sizing:border-box;" loading="eager">`;
   }
 
-  getRayanDynamicVerificationCode(doc = {}, docType = 'invoice') {
+  getRayanDynamicVerificationCode(doc = {}, docType = 'invoice', accent = '#0284c7') {
     const docId = (docType === 'clpo' ? (doc.internal_ref || doc.po_no) : (doc.reference_no || doc.voucher_no || doc.code || doc.invoice_no || doc.receipt_no || doc.po_no || doc.bill_no || doc.credit_note_no || doc.debit_note_no || doc.expense_no || doc.internal_ref || doc.id)) || 'REC-RG-INV-44049';
     const verifyUrl = `https://rayan-group.com/billing/?verify=${encodeURIComponent(docId)}&type=${encodeURIComponent(docType)}`;
     const qrSvg = this.generateQRCodeSVG(verifyUrl, 52);
@@ -29746,7 +29746,7 @@ Scope of Work & Technical Execution:
           <div class="doc-barcode-meta" style="display:flex; flex-direction:column; align-items:center; gap:1px; flex-shrink:0;">
             ${barcodeSvg}
             <div class="doc-barcode-num" style="font-size:7.5px; font-weight:800; color:#0f172a; letter-spacing:0.04em; line-height:1.2;">${docId}</div>
-            <div class="doc-qr-scan-hint" style="font-size:6.5px; font-weight:700; color:#0284c7; text-transform:uppercase; letter-spacing:0.04em; display:flex; align-items:center; gap:3px; margin-top:1px; white-space:nowrap;">
+            <div class="doc-qr-scan-hint" style="font-size:6.5px; font-weight:700; color:${accent}; text-transform:uppercase; letter-spacing:0.04em; display:flex; align-items:center; gap:3px; margin-top:1px; white-space:nowrap;">
               <span>📷</span>
               <span>Scan to verify ${docTypeLabel}</span>
             </div>

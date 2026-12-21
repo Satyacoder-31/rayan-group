@@ -5663,7 +5663,7 @@ export function registerPayrollModules(FinanceApp) {
                 <div style="font-size:0.60rem; color:#64748b; line-height:1.2;">
                   Abu Dhabi, UAE | Tel: +971 2 565 4497
                 </div>
-                ${this.getRayanDynamicVerificationCode ? this.getRayanDynamicVerificationCode(cert, 'emp_cert') : ''}
+                ${this.getRayanDynamicVerificationCode ? this.getRayanDynamicVerificationCode(cert, 'emp_cert', '#00a699') : ''}
               </div>
 
               <!-- Column 2: Center - Dead-Center Bilingual Certificate Title & Target Addressee -->
@@ -6016,7 +6016,7 @@ export function registerPayrollModules(FinanceApp) {
                 <div style="font-size:0.60rem; color:#64748b; line-height:1.2;">
                   ${isIndia ? 'Mumbai, India | Tel: +91 22 6984 5500' : 'Abu Dhabi, UAE | Tel: +971 2 565 4497'}
                 </div>
-                ${this.getRayanDynamicVerificationCode ? this.getRayanDynamicVerificationCode({ id: emp.id, reference_no: refNo }, 'service_cert') : ''}
+                ${this.getRayanDynamicVerificationCode ? this.getRayanDynamicVerificationCode({ id: emp.id, reference_no: refNo }, 'service_cert', '#00a699') : ''}
               </div>
 
               <div style="text-align:center; padding-top:2px; justify-self:center; min-width:200px;">
