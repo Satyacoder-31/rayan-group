@@ -5551,13 +5551,13 @@ export function registerPayrollModules(FinanceApp) {
             padding: 1px 3px;
           }
           #fin-doc-print-modal [contenteditable="true"]:hover {
-            background: rgba(56, 189, 248, 0.12) !important;
-            outline: 1px dashed #0284c7 !important;
+            background: rgba(0, 166, 153, 0.12) !important;
+            outline: 1px dashed #00a699 !important;
             cursor: text;
           }
           #fin-doc-print-modal [contenteditable="true"]:focus {
-            background: rgba(56, 189, 248, 0.22) !important;
-            outline: 1.5px solid #0284c7 !important;
+            background: rgba(0, 166, 153, 0.22) !important;
+            outline: 1.5px solid #00a699 !important;
           }
           @page {
             size: A4 portrait;
@@ -5624,7 +5624,7 @@ export function registerPayrollModules(FinanceApp) {
             <button type="button" class="fin-btn-print-action fin-btn-toggle-stamp" id="btn-toggle-stamp-sign" onclick="window.finApp.toggleDocStampSign()" title="Toggle Stamp & Signature On / Off">
               <span>🔲</span> Toggle Stamp &amp; Sign
             </button>
-            <button type="button" class="fin-btn-print-action" style="background:#0284c7; color:#ffffff; border-color:#0284c7; font-weight:700; font-size:0.75rem;" onclick="window.finApp.openEditEmploymentCertModal('${cert.id}')">
+            <button type="button" class="fin-btn-print-action" style="background:#00a699; color:#ffffff; border-color:#00a699; font-weight:700; font-size:0.75rem;" onclick="window.finApp.openEditEmploymentCertModal('${cert.id}')">
               <span>✏️</span> Edit Certificate (Form)
             </button>
             <button type="button" class="fin-btn-print-action" style="color:#10b981; border-color:rgba(16,185,129,0.45); font-weight:700;" onclick="window.finApp.saveCertificateEdits('emp', '${escapeHtml(cert.id)}')" title="Save all click-edited fields on this certificate permanently">
@@ -5668,13 +5668,13 @@ export function registerPayrollModules(FinanceApp) {
 
               <!-- Column 2: Center - Dead-Center Bilingual Certificate Title & Target Addressee -->
               <div style="text-align:center; padding-top:2px; justify-self:center; min-width:200px;">
-                <div style="font-family:'Amiri', serif; font-size:1.35rem; font-weight:700; color:#0284c7; line-height:1.15;">شهادة عمل</div>
+                <div style="font-family:'Amiri', serif; font-size:1.35rem; font-weight:700; color:#00a699; line-height:1.15;">شهادة عمل</div>
                 <div style="font-family:'Outfit', -apple-system, sans-serif; font-size:1.25rem; font-weight:800; color:#0f172a; letter-spacing:0.02em; line-height:1.1;">EMPLOYMENT CERTIFICATE</div>
                 <div style="font-size:0.60rem; color:#64748b; font-weight:700; margin-top:2px; letter-spacing:0.04em; text-transform:uppercase;">
                   ${isWithoutSalary ? 'OFFICIAL CERTIFICATE OF EMPLOYMENT (SERVICE CONTINUITY)' : 'OFFICIAL STATEMENT OF EMPLOYMENT & SALARY'}
                 </div>
                 <div style="margin-top:3px;">
-                  <span style="font-size:0.72rem; color:#0284c7; font-weight:800; background:#f0f9ff; border:1px solid #bae6fd; border-radius:4px; padding:2px 8px; display:inline-block;" contenteditable="true" spellcheck="false" title="Click to edit addressee">
+                  <span style="font-size:0.72rem; color:#00a699; font-weight:800; background:#eafaf7; border:1px solid #a7e8dc; border-radius:4px; padding:2px 8px; display:inline-block;" contenteditable="true" spellcheck="false" title="Click to edit addressee">
                     ${escapeHtml(issuedToEn)} | <span style="font-family:'Amiri', serif; font-size:0.78rem;">${escapeHtml(issuedToAr)}</span>
                   </span>
                 </div>
@@ -5682,7 +5682,7 @@ export function registerPayrollModules(FinanceApp) {
 
               <!-- Column 3: Right - Reference, Status Badge, Date Table -->
               <div style="text-align:right; justify-self:end;">
-                <div style="font-size:0.88rem; font-weight:800; color:#0284c7; font-family:monospace; margin-bottom:2px;" contenteditable="true" spellcheck="false" title="Click to edit cert no">
+                <div style="font-size:0.88rem; font-weight:800; color:#00a699; font-family:monospace; margin-bottom:2px;" contenteditable="true" spellcheck="false" title="Click to edit cert no">
                   # ${escapeHtml(cert.ref_no || cert.cert_no || 'REC/HC/2025/11004')}
                 </div>
                 <div style="display:inline-block; font-size:0.58rem; font-weight:800; color:#15803d; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); border-radius:3px; padding:1px 5px; text-transform:uppercase; margin-bottom:3px;">
@@ -5725,7 +5725,7 @@ export function registerPayrollModules(FinanceApp) {
                   ${escapeHtml(compNameLabel())} certifies that the under mentioned employee ${hasEnded ? `was in the service of the company from <strong>${escapeHtml(cert.joining_date_en || '—')}</strong> to the end of his employment on <strong>${escapeHtml(cert.end_date_en || '—')}</strong>` : `is currently in the service of the company`}.
                 </td>
                 <td style="width:2%; vertical-align:stretch; padding:0; text-align:center;">
-                  <div style="background:#0284c7; width:2px; height:100%; min-height:48px; margin:0 auto; border-radius:1px;"></div>
+                  <div style="background:#00a699; width:2px; height:100%; min-height:48px; margin:0 auto; border-radius:1px;"></div>
                 </td>
                 <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.74rem; line-height:1.5; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false">
                   ${escapeHtml(isIndia ? 'شركة أشاز للهندسة' : 'شركة ريان الهندسيه و للمقاولات - ذ م م - ش ش و')} تشهد أن الموظف المذكور أدناه ${hasEnded ? `كان في خدمة الشركة من تاريخ <strong>${escapeHtml(cert.joining_date_ar || '—')}</strong> إلى نهاية خدمته بتاريخ <strong>${escapeHtml(cert.end_date_ar || '—')}</strong>` : `يعمل لدينا ولا يزال على رأس عمله حتى تاريخه`}.
@@ -5772,9 +5772,9 @@ export function registerPayrollModules(FinanceApp) {
                 <td style="padding:4px 8px; color:#334155; font-family:monospace; font-weight:700; border-right:1px solid #e2e8f0;" contenteditable="true" spellcheck="false" data-cert-field="passport_no">${escapeHtml(cert.passport_no || '—')}</td>
                 <td style="padding:4px 8px; font-family:'Amiri', serif; font-size:0.76rem; text-align:right; color:#334155;">:رقم الجواز</td>
               </tr>
-              <tr id="emp-cert-salary-row" style="background:#e0f2fe; border-top:1.5px solid #0284c7; font-weight:800; ${isWithoutSalary ? 'display:none;' : ''}">
-                <td style="padding:4px 8px; color:#0369a1; border-right:1px solid #bae6fd;">Total Monthly salary :مجموع الراتب الشهري</td>
-                <td colspan="2" style="padding:4px 8px; color:#0369a1; font-size:0.82rem; font-family:monospace;" contenteditable="true" spellcheck="false" data-cert-field="total_salary_text">${totalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curr} Dirham Only</td>
+              <tr id="emp-cert-salary-row" style="background:#d2f4ee; border-top:1.5px solid #00a699; font-weight:800; ${isWithoutSalary ? 'display:none;' : ''}">
+                <td style="padding:4px 8px; color:#00796b; border-right:1px solid #a7e8dc;">Total Monthly salary :مجموع الراتب الشهري</td>
+                <td colspan="2" style="padding:4px 8px; color:#00796b; font-size:0.82rem; font-family:monospace;" contenteditable="true" spellcheck="false" data-cert-field="total_salary_text">${totalVal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curr} Dirham Only</td>
               </tr>
             </table>
 
@@ -5785,7 +5785,7 @@ export function registerPayrollModules(FinanceApp) {
                   ${escapeHtml(cert.purpose || 'This certificate is issued upon the request of the employee for whatever purpose it may serve, with no responsibility on the part of the company.')}
                 </td>
                 <td style="width:2%; vertical-align:stretch; padding:0; text-align:center;">
-                  <div style="background:#0284c7; width:2px; height:100%; min-height:32px; margin:0 auto; border-radius:1px;"></div>
+                  <div style="background:#00a699; width:2px; height:100%; min-height:32px; margin:0 auto; border-radius:1px;"></div>
                 </td>
                 <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.72rem; line-height:1.45; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false" data-cert-field="purpose_ar">
                   ${escapeHtml(cert.purpose_ar || 'وقد أعطيت له هذه الشهادة بناء على طلبه، دون تحمل الشركة أدنى مسؤولية تجاه الغير.')}
@@ -5798,7 +5798,7 @@ export function registerPayrollModules(FinanceApp) {
               <!-- Left Side: Inquiries and Verification info -->
               <div style="font-size:0.62rem; color:#475569; line-height:1.3; max-width:55%;">
                 <div style="font-weight:700; color:#0f172a; margin-bottom:1px;">Official Verification Inquiries:</div>
-                <div>For verification inquires, contact us at <a href="mailto:info@rayan-group.com" style="color:#0284c7; font-weight:700; text-decoration:none;">info@rayan-group.com</a> | <a href="mailto:rayan@rayan-group.com" style="color:#0284c7; font-weight:700; text-decoration:none;">rayan@rayan-group.com</a></div>
+                <div>For verification inquires, contact us at <a href="mailto:info@rayan-group.com" style="color:#00a699; font-weight:700; text-decoration:none;">info@rayan-group.com</a> | <a href="mailto:rayan@rayan-group.com" style="color:#00a699; font-weight:700; text-decoration:none;">rayan@rayan-group.com</a></div>
                 <div>Tel: +971 2 565 4497 | Abu Dhabi, United Arab Emirates</div>
               </div>
 
@@ -5833,8 +5833,8 @@ export function registerPayrollModules(FinanceApp) {
                 <div style="font-weight:800; color:#0f172a;">RAYAN Group Team</div>
                 <div style="color:#64748b;">Abu Dhabi, U.A.E</div>
                 <div style="color:#64748b;">Hotline : +971 2 565 4497</div>
-                <div><a href="mailto:info@rayan-group.com" style="color:#0284c7; text-decoration:none;">info@rayan-group.com</a></div>
-                <div><a href="http://rayan-group.com" style="color:#0284c7; text-decoration:none;">http://rayan-group.com</a></div>
+                <div><a href="mailto:info@rayan-group.com" style="color:#00a699; text-decoration:none;">info@rayan-group.com</a></div>
+                <div><a href="http://rayan-group.com" style="color:#00a699; text-decoration:none;">http://rayan-group.com</a></div>
               </div>
 
               <!-- Right: Bilingual Official Notes -->
@@ -5919,13 +5919,13 @@ export function registerPayrollModules(FinanceApp) {
             padding: 1px 3px;
           }
           #fin-doc-print-modal [contenteditable="true"]:hover {
-            background: rgba(56, 189, 248, 0.12) !important;
-            outline: 1px dashed #0284c7 !important;
+            background: rgba(0, 166, 153, 0.12) !important;
+            outline: 1px dashed #00a699 !important;
             cursor: text;
           }
           #fin-doc-print-modal [contenteditable="true"]:focus {
-            background: rgba(56, 189, 248, 0.22) !important;
-            outline: 1.5px solid #0284c7 !important;
+            background: rgba(0, 166, 153, 0.22) !important;
+            outline: 1.5px solid #00a699 !important;
           }
           @page {
             size: A4 portrait;
@@ -6020,7 +6020,7 @@ export function registerPayrollModules(FinanceApp) {
               </div>
 
               <div style="text-align:center; padding-top:2px; justify-self:center; min-width:200px;">
-                <div style="font-family:'Amiri', serif; font-size:1.35rem; font-weight:700; color:#0284c7; line-height:1.15;">شهادة خدمة</div>
+                <div style="font-family:'Amiri', serif; font-size:1.35rem; font-weight:700; color:#00a699; line-height:1.15;">شهادة خدمة</div>
                 <div style="font-family:'Outfit', -apple-system, sans-serif; font-size:1.25rem; font-weight:800; color:#0f172a; letter-spacing:0.02em; line-height:1.1;">SERVICE CERTIFICATE</div>
                 <div style="font-size:0.60rem; color:#64748b; font-weight:700; margin-top:2px; letter-spacing:0.04em; text-transform:uppercase;">
                   Official Certificate of Employment Period &amp; Service Record
@@ -6028,7 +6028,7 @@ export function registerPayrollModules(FinanceApp) {
               </div>
 
               <div style="text-align:right; justify-self:end;">
-                <div style="font-size:0.88rem; font-weight:800; color:#0284c7; font-family:monospace; margin-bottom:2px;" contenteditable="true" spellcheck="false" title="Click to edit reference #">
+                <div style="font-size:0.88rem; font-weight:800; color:#00a699; font-family:monospace; margin-bottom:2px;" contenteditable="true" spellcheck="false" title="Click to edit reference #">
                   Ref: ${escapeHtml(refNo)}
                 </div>
                 <div style="display:inline-block; font-size:0.58rem; font-weight:800; color:${hasEnded ? '#b91c1c' : '#15803d'}; background:${hasEnded ? 'rgba(239,68,68,0.10)' : 'rgba(34,197,94,0.12)'}; border:1px solid ${hasEnded ? 'rgba(239,68,68,0.3)' : 'rgba(34,197,94,0.3)'}; border-radius:3px; padding:1px 5px; text-transform:uppercase; margin-bottom:3px;">
@@ -6056,7 +6056,7 @@ export function registerPayrollModules(FinanceApp) {
                   ${stmtEn}
                 </td>
                 <td style="width:2%; vertical-align:stretch; padding:0; text-align:center;">
-                  <div style="background:#0284c7; width:2px; height:100%; min-height:48px; margin:0 auto; border-radius:1px;"></div>
+                  <div style="background:#00a699; width:2px; height:100%; min-height:48px; margin:0 auto; border-radius:1px;"></div>
                 </td>
                 <td style="width:49%; vertical-align:top; padding:6px 8px; font-size:0.74rem; line-height:1.5; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false" data-sc-field="service_statement_ar">
                   ${stmtAr}
@@ -6066,8 +6066,8 @@ export function registerPayrollModules(FinanceApp) {
 
             <!-- 2-Column Particulars Cards -->
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px;">
-              <div style="border:1px solid #cbd5e1; border-top:3px solid #0284c7; border-radius:4px; background:#f8fafc; padding:5px 8px; font-size:0.70rem; line-height:1.45;">
-                <div style="font-weight:800; font-size:0.68rem; color:#0284c7; text-transform:uppercase; margin-bottom:3px;">EMPLOYEE PARTICULARS</div>
+              <div style="border:1px solid #cbd5e1; border-top:3px solid #00a699; border-radius:4px; background:#f8fafc; padding:5px 8px; font-size:0.70rem; line-height:1.45;">
+                <div style="font-weight:800; font-size:0.68rem; color:#00a699; text-transform:uppercase; margin-bottom:3px;">EMPLOYEE PARTICULARS</div>
                 <div style="color:#0f172a; font-weight:800; font-size:0.78rem; margin-bottom:2px;" contenteditable="true" spellcheck="false" data-sc-field="name">Name: ${escapeHtml(empNameEn)}</div>
                 <div style="color:#334155;"><strong>Job Title:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="position">${escapeHtml(jobEn)}</span></div>
                 <div style="color:#334155;"><strong>Date of Joining:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="date_of_joining">${escapeHtml(joiningEn)}</span></div>
@@ -6095,7 +6095,7 @@ export function registerPayrollModules(FinanceApp) {
                   This certificate is issued for whatever purpose it may serve, with no liability towards the company.
                 </td>
                 <td style="width:2%; vertical-align:stretch; padding:0; text-align:center;">
-                  <div style="background:#0284c7; width:2px; height:100%; min-height:32px; margin:0 auto; border-radius:1px;"></div>
+                  <div style="background:#00a699; width:2px; height:100%; min-height:32px; margin:0 auto; border-radius:1px;"></div>
                 </td>
                 <td style="width:49%; vertical-align:top; padding:5px 8px; font-size:0.72rem; line-height:1.45; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false">
                   وقد أصدرت هذه الشهادة لكي تستعمل لأي غرض كان، دون تحمل الشركة أدنى مسؤولية تجاه الغير.
@@ -6137,8 +6137,8 @@ export function registerPayrollModules(FinanceApp) {
                 <div style="font-weight:800; color:#0f172a;">RAYAN Group Team</div>
                 <div style="color:#64748b;">Abu Dhabi, U.A.E</div>
                 <div style="color:#64748b;">Hotline : +971 2 565 4497</div>
-                <div><a href="mailto:info@rayan-group.com" style="color:#0284c7; text-decoration:none;">info@rayan-group.com</a></div>
-                <div><a href="http://rayan-group.com" style="color:#0284c7; text-decoration:none;">http://rayan-group.com</a></div>
+                <div><a href="mailto:info@rayan-group.com" style="color:#00a699; text-decoration:none;">info@rayan-group.com</a></div>
+                <div><a href="http://rayan-group.com" style="color:#00a699; text-decoration:none;">http://rayan-group.com</a></div>
               </div>
               <div style="font-size:0.58rem; color:#64748b; line-height:1.3;">
                 <div style="font-weight:700; color:#0f172a; margin-bottom:1px;">Important Certification Notes / ملاحظات هامة:</div>
