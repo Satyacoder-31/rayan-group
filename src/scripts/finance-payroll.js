@@ -114,10 +114,11 @@ export function registerPayrollModules(FinanceApp) {
       this.db.employees = [];
     }
 
-    // Always purge dummy/sample employee Md Ashraf Ali
-    this.db.employees = this.db.employees.filter(e => e && e.id !== 'emp-rg11047' && !(e.name && e.name.toLowerCase().includes('ashraf')));
+    // Purge the dummy/sample employee record by its specific id only.
+    // Name-based matching removed: real employees like Md Ashraf Ali must stay.
+    this.db.employees = this.db.employees.filter(e => e && e.id !== 'emp-rg11047');
     if (Array.isArray(this.db.letters_of_assignment)) {
-      this.db.letters_of_assignment = this.db.letters_of_assignment.filter(l => l && l.employee_id !== 'emp-rg11047' && !(l.employee_name && l.employee_name.toLowerCase().includes('ashraf')));
+      this.db.letters_of_assignment = this.db.letters_of_assignment.filter(l => l && l.employee_id !== 'emp-rg11047');
     }
 
     // Filter out all user-deleted employee IDs & numbers

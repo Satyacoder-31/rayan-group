@@ -791,10 +791,10 @@ class FinanceApp {
 
     // Purge sample employee Md Ashraf Ali
     if (Array.isArray(merged.employees)) {
-      merged.employees = merged.employees.filter(e => e && e.id !== 'emp-rg11047' && !(e.name && e.name.toLowerCase().includes('ashraf')));
+      merged.employees = merged.employees.filter(e => e && e.id !== 'emp-rg11047');
     }
     if (Array.isArray(merged.letters_of_assignment)) {
-      merged.letters_of_assignment = merged.letters_of_assignment.filter(l => l && l.employee_id !== 'emp-rg11047' && !(l.employee_name && l.employee_name.toLowerCase().includes('ashraf')));
+      merged.letters_of_assignment = merged.letters_of_assignment.filter(l => l && l.employee_id !== 'emp-rg11047');
     }
 
     return merged;
@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v223';
+    const CURRENT_DB_VERSION = 'v2026_clean_v224';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -2644,12 +2644,13 @@ class FinanceApp {
       this.db = this.mergeWithSeedData(this.db);
     }
 
-    // Always purge dummy/sample employee Md Ashraf Ali
+    // Purge the dummy/sample employee record by its specific id only.
+    // Name-based matching removed: real employees like Md Ashraf Ali must stay.
     if (this.db && Array.isArray(this.db.employees)) {
-      this.db.employees = this.db.employees.filter(e => e && e.id !== 'emp-rg11047' && !(e.name && e.name.toLowerCase().includes('ashraf')));
+      this.db.employees = this.db.employees.filter(e => e && e.id !== 'emp-rg11047');
     }
     if (this.db && Array.isArray(this.db.letters_of_assignment)) {
-      this.db.letters_of_assignment = this.db.letters_of_assignment.filter(l => l && l.employee_id !== 'emp-rg11047' && !(l.employee_name && l.employee_name.toLowerCase().includes('ashraf')));
+      this.db.letters_of_assignment = this.db.letters_of_assignment.filter(l => l && l.employee_id !== 'emp-rg11047');
     }
     if (this.db.customer_receipts) {
       this.db.customer_receipts = this.db.customer_receipts.filter(r => {
