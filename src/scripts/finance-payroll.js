@@ -5812,13 +5812,13 @@ export function registerPayrollModules(FinanceApp) {
                   title: cert.signatory_name || 'Arshad Alam Shaikh',
                   arabicSubtitle: cert.signatory_title_ar || 'الرئيس التنفيذي لقطاع الموارد البشرية و الثقافة المؤسسية',
                   subtitle: cert.signatory_title || 'Chief Officer of People &amp; Culture',
-                  width: 255,
+                  width: 195,
                   height: 58,
-                  sigWidth: 112,
-                  sigLeft: 20,
-                  stampSize: 84,
-                  stampRight: 2,
-                  stampTop: -8,
+                  sigWidth: 100,
+                  sigLeft: 6,
+                  stampSize: 80,
+                  stampRight: 0,
+                  stampTop: -6,
                   showDivider: true,
                   editable: true
                 }) : ''}
@@ -5900,6 +5900,12 @@ export function registerPayrollModules(FinanceApp) {
     const leavingEn = hasEnded ? this.formatDate(endDate) : 'Till Date';
     const refNo = `REC/HC/${new Date().getFullYear()}/${emp.employee_no || 'SC'}`;
     const todayEn = this.formatDate(new Date().toISOString().slice(0, 10));
+
+    // Statement: use a saved override if the user edited and saved it, otherwise generate
+    const stmtEn = emp.service_statement_en ||
+      `${escapeHtml(compName)} certifies that the under mentioned individual ${hasEnded ? `was in the service of the company from <strong>${escapeHtml(joiningEn)}</strong> to the end of his employment on <strong>${escapeHtml(leavingEn)}</strong>` : `is in the service of the company from <strong>${escapeHtml(joiningEn)}</strong> till date`}.`;
+    const stmtAr = emp.service_statement_ar ||
+      `تشهد ${escapeHtml(isIndia ? 'شركة أشاز للهندسة' : 'شركة ريان الهندسيه و للمقاولات - ذ م م - ش ش و')} بأن الفرد المذكور أدناه ${hasEnded ? `كان في خدمة الشركة من تاريخ <strong>${escapeHtml(emp.date_of_joining || '—')}</strong> إلى نهاية خدمته بتاريخ <strong>${escapeHtml(endDate)}</strong>` : `في خدمة الشركة من تاريخ <strong>${escapeHtml(emp.date_of_joining || '—')}</strong> حتى تاريخه`}.`;
 
     const empNameEn = emp.name || 'Employee Name';
     const empNameAr = emp.name_ar || emp.name || 'اسم الموظف';
@@ -6053,14 +6059,14 @@ export function registerPayrollModules(FinanceApp) {
             <!-- Bilingual Certification Statement -->
             <table style="width:100%; border-collapse:collapse; margin-bottom:6px; background:#ffffff; border:1px solid #e2e8f0;">
               <tr>
-                <td style="width:49%; vertical-align:top; padding:6px 8px; font-size:0.70rem; line-height:1.45; color:#334155; text-align:justify;" contenteditable="true" spellcheck="false">
-                  ${escapeHtml(compName)} certifies that the under mentioned individual ${hasEnded ? `was in the service of the company from <strong>${escapeHtml(joiningEn)}</strong> to the end of his employment on <strong>${escapeHtml(leavingEn)}</strong>` : `is in the service of the company from <strong>${escapeHtml(joiningEn)}</strong> till date`}.
+                <td style="width:49%; vertical-align:top; padding:6px 8px; font-size:0.70rem; line-height:1.45; color:#334155; text-align:justify;" contenteditable="true" spellcheck="false" data-sc-field="service_statement_en">
+                  ${stmtEn}
                 </td>
                 <td style="width:2%; vertical-align:stretch; padding:0; text-align:center;">
                   <div style="background:#0284c7; width:2px; height:100%; min-height:48px; margin:0 auto; border-radius:1px;"></div>
                 </td>
-                <td style="width:49%; vertical-align:top; padding:6px 8px; font-size:0.74rem; line-height:1.5; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false">
-                  تشهد ${escapeHtml(isIndia ? 'شركة أشاز للهندسة' : 'شركة ريان الهندسيه و للمقاولات - ذ م م - ش ش و')} بأن الفرد المذكور أدناه ${hasEnded ? `كان في خدمة الشركة من تاريخ <strong>${escapeHtml(emp.date_of_joining || '—')}</strong> إلى نهاية خدمته بتاريخ <strong>${escapeHtml(endDate)}</strong>` : `في خدمة الشركة من تاريخ <strong>${escapeHtml(emp.date_of_joining || '—')}</strong> حتى تاريخه`}.
+                <td style="width:49%; vertical-align:top; padding:6px 8px; font-size:0.74rem; line-height:1.5; color:#334155; direction:rtl; text-align:justify; font-family:'Amiri', serif;" contenteditable="true" spellcheck="false" data-sc-field="service_statement_ar">
+                  ${stmtAr}
                 </td>
               </tr>
             </table>
@@ -6071,8 +6077,8 @@ export function registerPayrollModules(FinanceApp) {
                 <div style="font-weight:800; font-size:0.68rem; color:#0284c7; text-transform:uppercase; margin-bottom:3px;">EMPLOYEE PARTICULARS</div>
                 <div style="color:#0f172a; font-weight:800; font-size:0.78rem; margin-bottom:2px;" contenteditable="true" spellcheck="false" data-sc-field="name">Name: ${escapeHtml(empNameEn)}</div>
                 <div style="color:#334155;"><strong>Job Title:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="position">${escapeHtml(jobEn)}</span></div>
-                <div style="color:#334155;"><strong>Date of Joining:</strong> <span contenteditable="true" spellcheck="false">${escapeHtml(joiningEn)}</span></div>
-                <div style="color:#334155;"><strong>Date of Leaving:</strong> <span contenteditable="true" spellcheck="false" style="${hasEnded ? 'color:#ef4444; font-weight:700;' : ''}">${escapeHtml(leavingEn)}</span></div>
+                <div style="color:#334155;"><strong>Date of Joining:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="date_of_joining">${escapeHtml(joiningEn)}</span></div>
+                <div style="color:#334155;"><strong>Date of Leaving:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="end_date" style="${hasEnded ? 'color:#ef4444; font-weight:700;' : ''}">${escapeHtml(leavingEn)}</span></div>
                 <div style="color:#334155;"><strong>Nationality:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="nationality">${escapeHtml(natEn)}</span></div>
                 <div style="color:#334155;"><strong>Passport No:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="passport_no" style="font-family:monospace; font-weight:700;">${escapeHtml(passport)}</span></div>
                 <div style="color:#334155;"><strong>Emirates ID:</strong> <span contenteditable="true" spellcheck="false" data-sc-field="emirates_id" style="font-family:monospace; font-weight:700;">${escapeHtml(eid)}</span></div>
@@ -6119,13 +6125,13 @@ export function registerPayrollModules(FinanceApp) {
                   title: 'Arshad Alam Shaikh',
                   arabicSubtitle: 'الرئيس التنفيذي لقطاع الموارد البشرية و الثقافة المؤسسية',
                   subtitle: 'Chief Officer of People &amp; Culture',
-                  width: 255,
+                  width: 195,
                   height: 58,
-                  sigWidth: 112,
-                  sigLeft: 20,
-                  stampSize: 84,
-                  stampRight: 2,
-                  stampTop: -8,
+                  sigWidth: 100,
+                  sigLeft: 6,
+                  stampSize: 80,
+                  stampRight: 0,
+                  stampTop: -6,
                   showDivider: true,
                   editable: true
                 }) : ''}
@@ -6237,9 +6243,21 @@ export function registerPayrollModules(FinanceApp) {
         nationality_en: 'nationality',
         nationality_ar: 'nationality_ar',
         passport_no: 'passport_no',
-        emirates_id: 'emirates_id'
+        emirates_id: 'emirates_id',
+        service_statement_en: 'service_statement_en',
+        service_statement_ar: 'service_statement_ar'
       };
       Object.keys(fields).forEach(k => {
+        // Date fields: parse the edited text into a real ISO date
+        if (k === 'date_of_joining' || k === 'end_date') {
+          const d = new Date(fields[k]);
+          if (!isNaN(d.getTime())) {
+            const iso = d.toISOString().slice(0, 10);
+            emp[k] = iso;
+            if (k === 'end_date') emp.resignation_date = iso;
+          }
+          return;
+        }
         const prop = map[k];
         if (prop) emp[prop] = fields[k];
       });
