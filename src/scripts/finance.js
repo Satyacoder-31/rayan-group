@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v233';
+    const CURRENT_DB_VERSION = 'v2026_clean_v234';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -6491,30 +6491,37 @@ class FinanceApp {
       accentColor = '#059669';
       targetTab = 'reports';
       targetTabLabel = 'Open Financial Reports Desk &rarr;';
-      const taxableSales = invoices.filter(i => i.status !== 'void').reduce((s, i) => s + (Number(i.taxable_subtotal) || 0), 0);
+      const salesBreakdown = this.computeNetTaxableSales(invoices, this.db?.credit_notes || []);
+      const taxableSales = salesBreakdown.gross;
+      const issuedCreditNotesTotal = salesBreakdown.cnTotal;
+      const netTaxableSales = salesBreakdown.net;
       const taxableCost = bills.filter(b => b.status !== 'void').reduce((s, b) => s + (Number(b.taxable_subtotal) || 0), 0);
       const totalExpenses = expenses.reduce((s, e) => s + (Number(e.total_amount) || 0), 0);
-      const grossProfit = taxableSales - taxableCost;
+      const grossProfit = netTaxableSales - taxableCost;
       const netProfit = grossProfit - totalExpenses;
-      const marginPercent = ((netProfit / (taxableSales || 1)) * 100).toFixed(1);
+      const marginPercent = ((netProfit / (netTaxableSales || 1)) * 100).toFixed(1);
       totalFormatted = this.formatCurrency(netProfit);
 
       formulaSteps = [
-        { type: 'add', label: 'Taxable Invoiced Sales (+)', value: this.formatCurrency(taxableSales), desc: 'Base operating sales revenue (excl. 5% VAT)' },
+        { type: 'add', label: 'Taxable Invoiced Sales (+)', value: this.formatCurrency(taxableSales), desc: `Base operating sales revenue across ${invoices.length} invoices (excl. 5% VAT)` },
+        { type: 'sub', label: 'Issued Credit Notes (-)', value: this.formatCurrency(issuedCreditNotesTotal), desc: 'Sales reversals issued but not yet credited in the accounts — excluded from revenue' },
+        { type: 'eq', label: 'Net Taxable Sales (=)', value: this.formatCurrency(netTaxableSales), desc: 'Recognized operating revenue (excl. 5% VAT)' },
         { type: 'sub', label: 'Direct Purchases Cost (-)', value: this.formatCurrency(taxableCost), desc: 'Materials, subcontractor & site bill costs (excl. VAT)' },
         { type: 'sub', label: 'Operating Overhead (-)', value: this.formatCurrency(totalExpenses), desc: 'General administrative & site expense claims' },
         { type: 'eq', label: 'Net Operating Profit (=)', value: totalFormatted, desc: `+${marginPercent}% Operating Profit Margin` }
       ];
 
-      auditNote = 'Operating Profit measures core business earnings before statutory corporate tax. Revenue and direct costs are strictly recognized net of VAT in accordance with IFRS standards and UAE Corporate Tax Law No. 47.';
+      auditNote = 'Operating Profit measures core business earnings before statutory corporate tax. Revenue is recognized net of issued credit notes (which are not yet credited in the accounts) and net of VAT in accordance with IFRS standards and UAE Corporate Tax Law No. 47.';
       tableHeaders = ['P&L Accounting Line', 'Calculation Method', 'Impact Direction', 'Amount (AED)', 'Share of Revenue'];
 
       const plLines = [
-        { line: '1. Gross Taxable Sales Revenue', method: 'Sum of taxable subtotals across 83 invoices', impact: '+ Added Revenue', amount: taxableSales, color: '#10b981', pct: '100.0%' },
-        { line: '2. Direct Cost of Purchases & Works', method: 'Certified subcontractor & supplier bills (excl. VAT)', impact: '- Subtracted Cost', amount: taxableCost, color: '#f59e0b', pct: ((taxableCost / taxableSales) * 100).toFixed(1) + '%' },
-        { line: '3. Gross Operating Margin', method: 'Revenue minus direct costs', impact: '= Gross Profit', amount: grossProfit, color: '#38bdf8', pct: ((grossProfit / taxableSales) * 100).toFixed(1) + '%' },
-        { line: '4. Operational Expenses & Overheads', method: 'Staff reimbursements & office claims', impact: '- Subtracted Overhead', amount: totalExpenses, color: '#a855f7', pct: ((totalExpenses / taxableSales) * 100).toFixed(1) + '%' },
-        { line: '5. Net Operating Profit', method: 'Gross Margin minus Operational Overheads', impact: '= Net Profit', amount: netProfit, color: '#059669', pct: marginPercent + '%' }
+        { line: '1. Gross Taxable Sales Revenue', method: `Sum of taxable subtotals across ${invoices.length} invoices`, impact: '+ Added Revenue', amount: taxableSales, color: '#10b981', pct: '100.0%' },
+        { line: '2. Issued Credit Notes (Sales Reversals)', method: `${(this.db?.credit_notes || []).filter(c => c.status !== 'void').length} credit notes issued against invoices — not yet credited in accounts`, impact: '- Excluded from Revenue', amount: issuedCreditNotesTotal, color: '#f97316', pct: ((issuedCreditNotesTotal / (taxableSales || 1)) * 100).toFixed(1) + '%' },
+        { line: '3. Net Recognized Revenue', method: 'Gross sales minus issued credit notes', impact: '= Net Revenue', amount: netTaxableSales, color: '#22d3ee', pct: '100.0%' },
+        { line: '4. Direct Cost of Purchases & Works', method: 'Certified subcontractor & supplier bills (excl. VAT)', impact: '- Subtracted Cost', amount: taxableCost, color: '#f59e0b', pct: ((taxableCost / (netTaxableSales || 1)) * 100).toFixed(1) + '%' },
+        { line: '5. Gross Operating Margin', method: 'Net revenue minus direct costs', impact: '= Gross Profit', amount: grossProfit, color: '#38bdf8', pct: ((grossProfit / (netTaxableSales || 1)) * 100).toFixed(1) + '%' },
+        { line: '6. Operational Expenses & Overheads', method: 'Staff reimbursements & office claims', impact: '- Subtracted Overhead', amount: totalExpenses, color: '#a855f7', pct: ((totalExpenses / (netTaxableSales || 1)) * 100).toFixed(1) + '%' },
+        { line: '7. Net Operating Profit', method: 'Gross Margin minus Operational Overheads', impact: '= Net Profit', amount: netProfit, color: '#059669', pct: marginPercent + '%' }
       ];
 
       tableRowsHtml = plLines.map(row => `
@@ -6838,7 +6845,10 @@ class FinanceApp {
     });
 
     // Net Profit: Authoritative derived from Sales (Taxable Subtotal) minus Purchases (Taxable Subtotal) minus Overhead Expenses
-    const taxableSales = invoices.filter(i => i.status !== 'void').reduce((s, i) => s + (Number(i.taxable_subtotal) || 0), 0);
+    // Credit notes issued against invoices are excluded from revenue (not yet credited in the accounts)
+    const salesBreakdown = this.computeNetTaxableSales(invoices, this.db?.credit_notes || []);
+    const taxableSales = salesBreakdown.net;
+    const issuedCreditNotesTotal = salesBreakdown.cnTotal;
     const taxableCost = bills.filter(b => b.status !== 'void').reduce((s, b) => s + (Number(b.taxable_subtotal) || 0), 0);
     const netProfit = taxableSales - taxableCost - totalExpenses;
 
@@ -13307,8 +13317,10 @@ class FinanceApp {
     const bills = this.db?.purchase_bills || [];
     const expenses = this.db?.expenses || [];
 
-    const totalSales = invoices.filter(i => i.status !== 'void').reduce((s, i) => s + (Number(i.taxable_subtotal) || 0), 0);
-    const totalTaxOutput = invoices.filter(i => i.status !== 'void').reduce((s, i) => s + (Number(i.total_tax) || 0), 0);
+    const salesBreakdown = this.computeNetTaxableSales(invoices.filter(i => i.status !== 'void'), this.db?.credit_notes || []);
+    const totalSales = salesBreakdown.net;
+    const issuedCreditNotesTotal = salesBreakdown.cnTotal;
+    const totalTaxOutput = invoices.filter(i => i.status !== 'void').reduce((s, i) => s + (Number(i.total_tax) || 0), 0) - Math.round((issuedCreditNotesTotal * 0.05) * 100) / 100;
     const totalCostMaterials = bills.filter(b => b.status !== 'void').reduce((s, b) => s + (Number(b.taxable_subtotal) || 0), 0);
     const totalTaxInput = bills.filter(b => b.status !== 'void').reduce((s, b) => s + (Number(b.tax_total) || 0), 0);
     const totalOperatingExpenses = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
@@ -29730,8 +29742,34 @@ Scope of Work & Technical Execution:
     return `<img src="${qrApiUrl}" alt="Scan QR Code to Verify" class="doc-qr-code-img" style="width:${size}px !important; height:${size}px !important; min-width:${size}px !important; min-height:${size}px !important; max-width:${size}px !important; max-height:${size}px !important; flex-shrink:0 !important; object-fit:contain; border-radius:4px; border:1px solid #cbd5e1; background:#ffffff; display:block; box-sizing:border-box;" loading="eager">`;
   }
 
-  getRayanDynamicVerificationCode(doc = {}, docType = 'invoice', accent = '#0284c7') {
-    const docId = (docType === 'clpo' ? (doc.internal_ref || doc.po_no) : (doc.reference_no || doc.voucher_no || doc.code || doc.invoice_no || doc.receipt_no || doc.po_no || doc.bill_no || doc.credit_note_no || doc.debit_note_no || doc.expense_no || doc.internal_ref || doc.id)) || 'REC-RG-INV-44049';
+  // Net Taxable Sales: gross invoice revenue MINUS credit notes issued against
+  // invoices. Credit notes are excluded from revenue because they are issued
+  // documents that have not yet been credited in the accounts.
+  computeNetTaxableSales(invoices = [], creditNotes = []) {
+    const active = (invoices || []).filter(i => i.status !== 'void');
+    const gross = active.reduce((s, i) => s + (Number(i.taxable_subtotal) || 0), 0);
+    const byKey = new Map();
+    (creditNotes || []).forEach(cn => {
+      if (!cn || cn.status === 'void') return;
+      const key = String(cn.invoice_no || cn.invoice_id || '').trim().toLowerCase();
+      if (!key) return;
+      const taxable = Number(cn.taxable_amount) || (Number(cn.total_credit_amount) || 0) / 1.05;
+      byKey.set(key, (byKey.get(key) || 0) + taxable);
+    });
+    let cnTotal = 0;
+    active.forEach(inv => {
+      const invTaxable = Number(inv.taxable_subtotal) || 0;
+      const keys = [String(inv.invoice_no || '').trim().toLowerCase(), String(inv.id || '').trim().toLowerCase()];
+      let covered = 0;
+      keys.forEach(k => { if (k && byKey.has(k)) covered += byKey.get(k); });
+      covered = Math.min(covered, invTaxable);
+      cnTotal += covered;
+    });
+    cnTotal = Math.round(cnTotal * 100) / 100;
+    return { gross: Math.round(gross * 100) / 100, cnTotal, net: Math.round((gross - cnTotal) * 100) / 100 };
+  }
+
+  getRayanDynamicVerificationCode(doc = {}, docType = 'invoice', accent = '#0284c7') {    const docId = (docType === 'clpo' ? (doc.internal_ref || doc.po_no) : (doc.reference_no || doc.voucher_no || doc.code || doc.invoice_no || doc.receipt_no || doc.po_no || doc.bill_no || doc.credit_note_no || doc.debit_note_no || doc.expense_no || doc.internal_ref || doc.id)) || 'REC-RG-INV-44049';
     const verifyUrl = `https://rayan-group.com/billing/?verify=${encodeURIComponent(docId)}&type=${encodeURIComponent(docType)}`;
     const qrSvg = this.generateQRCodeSVG(verifyUrl, 52);
     const barcodeSvg = this.generateBarcodeSVG(docId);
