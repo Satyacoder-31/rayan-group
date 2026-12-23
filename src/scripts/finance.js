@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v236';
+    const CURRENT_DB_VERSION = 'v2026_clean_v237';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -17017,7 +17017,9 @@ class FinanceApp {
           const name = tr.querySelector('.row-desc')?.value.trim() || '';
           const qty = Number(tr.querySelector('.row-qty')?.value) || 1;
           const rate = Number(tr.querySelector('.row-rate')?.value) || 0;
-          const taxRate = Number(tr.querySelector('.row-gst')?.value) || (currentRegime === 'trn' ? 5 : 18);
+          const taxSelRaw = tr.querySelector('.row-gst')?.value;
+          const taxRate = taxSelRaw === 'exempt' ? 0
+            : (taxSelRaw !== undefined && taxSelRaw !== '' && !isNaN(Number(taxSelRaw)) ? Number(taxSelRaw) : (currentRegime === 'trn' ? 5 : 18));
           const hsn = tr.querySelector('.row-hsn')?.value || '9954';
           const uom = tr.querySelector('.row-uom')?.value || 'LSUM';
           if (name || rate > 0) {
@@ -18376,8 +18378,9 @@ class FinanceApp {
         });
       }
 
-      // Check if line items exist in table
-      let rows = document.querySelectorAll('#inv-items-tbody tr:not(.inv-items-empty-row)');
+      // Check if line items exist in table (scoped to the live create-invoice form)
+      const itemsTbody = (formEl || document).querySelector('#inv-items-tbody') || document.getElementById('inv-items-tbody');
+      let rows = itemsTbody ? itemsTbody.querySelectorAll('tr:not(.inv-items-empty-row)') : [];
       if (rows.length === 0) {
         if (status === 'issued') {
           alert('Please add at least one line item to the invoice before issuing.');
@@ -18390,7 +18393,8 @@ class FinanceApp {
           // If saving as draft with 0 rows, auto-add a draft placeholder item
           const addBtn = document.getElementById('inv-add-row-btn');
           if (addBtn) addBtn.click();
-          rows = document.querySelectorAll('#inv-items-tbody tr:not(.inv-items-empty-row)');
+          rows = (formEl || document).querySelector('#inv-items-tbody tr:not(.inv-items-empty-row)');
+          rows = rows ? [rows] : [];
         }
       }
 
@@ -18482,7 +18486,9 @@ class FinanceApp {
         const unitPrice = Number(tr.querySelector('.row-rate')?.value) || 0;
         const wdInp = tr.querySelector('.row-wd-pct');
         const wdPct = (wdInp && wdInp.value !== '') ? Number(wdInp.value) : 100;
-        const taxRate = tr.querySelector('.row-gst')?.value === 'exempt' ? 0 : (Number(tr.querySelector('.row-gst')?.value) || (isTrn ? 5 : 18));
+        const taxSelRaw = tr.querySelector('.row-gst')?.value;
+        const taxRate = taxSelRaw === 'exempt' ? 0
+          : (taxSelRaw !== undefined && taxSelRaw !== null && taxSelRaw !== '' && !isNaN(Number(taxSelRaw)) ? Number(taxSelRaw) : (isTrn ? 5 : 18));
 
         const gross = qty * unitPrice;
         const lineInvoiceAmount = qty * unitPrice * (wdPct / 100);
