@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v238';
+    const CURRENT_DB_VERSION = 'v2026_clean_v239';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -16751,6 +16751,7 @@ class FinanceApp {
               <option value="Bag" ${uom === 'Bag' || uom === 'BAG' ? 'selected' : ''}>Bag</option>
               <option value="Set" ${uom === 'Set' || uom === 'SET' ? 'selected' : ''}>Set</option>
               <option value="Day" ${uom === 'Day' || uom === 'DAY' ? 'selected' : ''}>Day</option>
+              <option value="Hrs" ${uom === 'Hrs' || uom === 'HRS' || uom === 'hrs' ? 'selected' : ''}>Hrs</option>
               <option value="Mth" ${uom === 'Mth' || uom === 'MTH' ? 'selected' : ''}>Mth</option>
             </select>
             <span style="color:#2563eb; font-size:0.75rem; cursor:pointer;" title="Click to update unit code">✎</span>
