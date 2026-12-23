@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v235';
+    const CURRENT_DB_VERSION = 'v2026_clean_v236';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -6632,19 +6632,33 @@ class FinanceApp {
       targetTab = 'credit_notes';
       targetTabLabel = 'Open Credit Notes Desk &rarr;';
       const cns = creditNotes.filter(cn => cn.status !== 'void');
-      const totalCn = cns.reduce((s, cn) => s + (Number(cn.total_credit_amount) || Number(cn.total_amount) || Number(cn.amount) || 0), 0);
-      const taxableCn = Math.round((totalCn / 1.05) * 100) / 100;
-      const vatCn = Math.round((totalCn - taxableCn) * 100) / 100;
+      // Per-CN VAT reversal derived from the LINKED INVOICE's actual VAT ratio
+      // (flat 5% is wrong for 0%-VAT invoices)
+      let totalCn = 0, taxableCn = 0, vatCn = 0;
+      cns.forEach(cn => {
+        const total = Number(cn.total_credit_amount) || Number(cn.total_amount) || Number(cn.amount) || 0;
+        const linkedInv = invoices.find(i => i.invoice_no === cn.invoice_no || i.ref_invoice_no === cn.invoice_no || i.id === cn.invoice_id);
+        const invGrand = linkedInv ? (Number(linkedInv.grand_total) || 0) : 0;
+        const invVat = linkedInv ? (Number(linkedInv.total_tax ?? linkedInv.vat_total) || 0) : 0;
+        const ratio = (linkedInv && invGrand > 0) ? (invVat / invGrand) : (isIndia ? 0.18 : 0.05);
+        const taxable = Math.round(total * (1 - ratio) * 100) / 100;
+        const vat = Math.round((total - taxable) * 100) / 100;
+        totalCn += total;
+        taxableCn += taxable;
+        vatCn += vat;
+      });
+      taxableCn = Math.round(taxableCn * 100) / 100;
+      vatCn = Math.round(vatCn * 100) / 100;
       totalFormatted = this.formatCurrency(totalCn);
 
       formulaSteps = [
-        { type: 'add', label: 'Taxable Contra-Revenue (+)', value: this.formatCurrency(taxableCn), desc: 'Base reductions for cancellations, scopes & adjustments' },
-        { type: 'add', label: 'Output VAT 5% Reversal (+)', value: this.formatCurrency(vatCn), desc: '5% statutory VAT reversed against customer invoices' },
+        { type: 'add', label: 'Taxable Contra–Revenue (+)', value: this.formatCurrency(taxableCn), desc: 'Base reductions for cancellations, scopes & adjustments' },
+        { type: 'add', label: 'Output VAT Reversal (+)', value: this.formatCurrency(vatCn), desc: 'VAT reversed at each linked invoice\'s own rate (0% VAT invoices reverse no VAT)' },
         { type: 'eq', label: 'Total Credit Notes Issued (=)', value: totalFormatted, desc: `Sum of ${cns.length} applied credit note instruments` }
       ];
 
-      auditNote = 'Credit Notes are issued to adjust client accounts for contract revisions, milestone recalculations, and accounting cancellations. They reduce trade receivables and are reported under FTA Form 201 Box 2.';
-      tableHeaders = ['Credit Note #', 'Date', 'Customer Name', 'Original Invoice #', 'Reason / Scope', 'Net Base (+)', 'VAT 5% (+)', 'Total Credit (=)', 'Action'];
+      auditNote = 'Credit Notes are issued to adjust client accounts for contract revisions, milestone recalculations, and accounting cancellations. The VAT reversal follows each linked invoice\'s own applicable rate. They reduce trade receivables and are reported under FTA Form 201 Box 2.';
+      tableHeaders = ['Credit Note #', 'Date', 'Customer Name', 'Original Invoice #', 'Reason / Scope', 'Net Base (+)', 'VAT Reversal (+)', 'Total Credit (=)', 'Action'];
 
       tableRowsHtml = cns.map(cn => `
         <tr>
@@ -13321,7 +13335,7 @@ class FinanceApp {
     const salesBreakdown = this.computeNetTaxableSales(invoices.filter(i => i.status !== 'void'), this.db?.credit_notes || []);
     const totalSales = salesBreakdown.net;
     const issuedCreditNotesTotal = salesBreakdown.cnTotal;
-    const totalTaxOutput = invoices.filter(i => i.status !== 'void').reduce((s, i) => s + (Number(i.total_tax) || 0), 0) - Math.round((issuedCreditNotesTotal * 0.05) * 100) / 100;
+    const totalTaxOutput = invoices.filter(i => i.status !== 'void').reduce((s, i) => s + (Number(i.total_tax) || 0), 0) - salesBreakdown.cnVat;
     const totalCostMaterials = bills.filter(b => b.status !== 'void').reduce((s, b) => s + (Number(b.taxable_subtotal) || 0), 0);
     const totalTaxInput = bills.filter(b => b.status !== 'void').reduce((s, b) => s + (Number(b.tax_total) || 0), 0);
     const totalExpenseVat = expenses.reduce((s, e) => s + (Number(e.vat_amount || e.tax_amount) || 0), 0);
@@ -13588,7 +13602,15 @@ class FinanceApp {
       const d = cn.credit_date || cn.date;
       if (d && d < '2026-08-01') {
         const g = Number(cn.total_credit_amount) || ((Number(cn.taxable_amount) || 0) + (Number(cn.tax_amount) || 0));
-        const v = Number(cn.tax_amount) || Math.round((g * 5 / 105) * 100) / 100;
+        // Derive VAT from the linked invoice's actual rate (0% VAT invoices reverse no VAT)
+        const linkedInv = (this.db?.invoices || []).find(i => this.matchInvoiceRef(i, cn.invoice_no || cn.ref_invoice_no, cn.invoice_id));
+        let v;
+        if (linkedInv && Number(linkedInv.grand_total) > 0) {
+          const ratio = (Number(linkedInv.total_tax ?? linkedInv.vat_total) || 0) / Number(linkedInv.grand_total);
+          v = Math.round((g * ratio) * 100) / 100;
+        } else {
+          v = Number(cn.tax_amount) || Math.round((g * 5 / 105) * 100) / 100;
+        }
         priorSettledCnGross += g;
         priorSettledCnVat += v;
       }
@@ -13694,8 +13716,19 @@ class FinanceApp {
     let totalCnVat = 0;
     const creditNotesData = periodCreditNotes.map(cn => {
       const gross = Number(cn.total_credit_amount) || ((Number(cn.taxable_amount) || 0) + (Number(cn.tax_amount) || 0));
-      const vat = Number(cn.tax_amount) || Math.round((gross * 5 / 105) * 100) / 100;
-      const taxable = Number(cn.taxable_amount) || Math.round((gross - vat) * 100) / 100;
+      // Derive VAT from the LINKED INVOICE's actual rate (0% VAT invoices reverse no VAT)
+      const linkedInv = (this.db?.invoices || []).find(i => this.matchInvoiceRef(i, cn.invoice_no || cn.ref_invoice_no, cn.invoice_id));
+      const invGrand = linkedInv ? (Number(linkedInv.grand_total) || 0) : 0;
+      const invVat = linkedInv ? (Number(linkedInv.total_tax ?? linkedInv.vat_total) || 0) : 0;
+      let vat, taxable;
+      if (linkedInv && invGrand > 0) {
+        const ratio = invVat / invGrand;
+        vat = Math.round((gross * ratio) * 100) / 100;
+        taxable = Math.round((gross - vat) * 100) / 100;
+      } else {
+        vat = Number(cn.tax_amount) || 0;
+        taxable = Math.round((gross - vat) * 100) / 100;
+      }
 
       totalCnGross += gross;
       totalCnTaxable += taxable;
@@ -24890,7 +24923,10 @@ Scope of Work & Technical Execution:
     const isIndia = (inv.company_id || this.activeCompanyId) === 'ashaz-eng-in';
     const currLabel = isIndia ? 'INR' : 'AED';
     const currSym = isIndia ? '₹' : 'AED ';
-    const taxRate = isIndia ? 0.18 : 0.05;
+    // Use the invoice's ACTUAL VAT ratio (some invoices are 0% VAT)
+    const invGrand = Number(inv.grand_total) || 0;
+    const invVat = Number(inv.total_tax ?? inv.vat_total) || 0;
+    const taxRate = invGrand > 0 ? (invVat / invGrand) : (isIndia ? 0.18 : 0.05);
 
     const availableInvoices = (this.db?.invoices || []).filter(i => this.matchesActiveCompany(i.company_id) && i.status !== 'void');
 
@@ -29773,15 +29809,29 @@ Scope of Work & Technical Execution:
   computeNetTaxableSales(invoices = [], creditNotes = []) {
     const active = (invoices || []).filter(i => i.status !== 'void');
     const gross = active.reduce((s, i) => s + (Number(i.taxable_subtotal) || 0), 0);
+    // Invoice lookup for per-invoice VAT ratios (0% VAT invoices reverse no VAT)
+    const invMap = new Map();
+    active.forEach(i => {
+      invMap.set(String(i.invoice_no || '').toLowerCase(), i);
+      invMap.set(String(i.id || '').toLowerCase(), i);
+    });
     const byKey = new Map();
     (creditNotes || []).forEach(cn => {
       if (!cn || cn.status === 'void') return;
       const key = String(cn.invoice_no || cn.invoice_id || '').trim().toLowerCase();
-      if (!key) return;
-      const taxable = Number(cn.taxable_amount) || (Number(cn.total_credit_amount) || 0) / 1.05;
+      const total = Number(cn.total_credit_amount) || 0;
+      let taxable;
+      const linkedInv = invMap.get(key);
+      if (linkedInv && Number(linkedInv.grand_total) > 0) {
+        const ratio = (Number(linkedInv.total_tax ?? linkedInv.vat_total) || 0) / Number(linkedInv.grand_total);
+        taxable = Math.round(total * (1 - ratio) * 100) / 100;
+      } else {
+        taxable = Number(cn.taxable_amount) || Math.round((total / 1.05) * 100) / 100;
+      }
       byKey.set(key, (byKey.get(key) || 0) + taxable);
     });
     let cnTotal = 0;
+    let cnVatTotal = 0;
     active.forEach(inv => {
       const invTaxable = Number(inv.taxable_subtotal) || 0;
       const keys = [String(inv.invoice_no || '').trim().toLowerCase(), String(inv.id || '').trim().toLowerCase()];
@@ -29789,9 +29839,13 @@ Scope of Work & Technical Execution:
       keys.forEach(k => { if (k && byKey.has(k)) covered += byKey.get(k); });
       covered = Math.min(covered, invTaxable);
       cnTotal += covered;
+      const invVat = Number(inv.total_tax ?? inv.vat_total) || 0;
+      const invGrand = Number(inv.grand_total) || 0;
+      cnVatTotal += invGrand > 0 ? covered * (invVat / invGrand) : 0;
     });
     cnTotal = Math.round(cnTotal * 100) / 100;
-    return { gross: Math.round(gross * 100) / 100, cnTotal, net: Math.round((gross - cnTotal) * 100) / 100 };
+    cnVatTotal = Math.round(cnVatTotal * 100) / 100;
+    return { gross: Math.round(gross * 100) / 100, cnTotal, cnVat: cnVatTotal, net: Math.round((gross - cnTotal) * 100) / 100 };
   }
 
   getRayanDynamicVerificationCode(doc = {}, docType = 'invoice', accent = '#0284c7') {    const docId = (docType === 'clpo' ? (doc.internal_ref || doc.po_no) : (doc.reference_no || doc.voucher_no || doc.code || doc.invoice_no || doc.receipt_no || doc.po_no || doc.bill_no || doc.credit_note_no || doc.debit_note_no || doc.expense_no || doc.internal_ref || doc.id)) || 'REC-RG-INV-44049';
@@ -35329,8 +35383,12 @@ Scope of Work & Technical Execution:
         totalCredit = Math.round(linkedInv.grand_total * 100) / 100;
       }
       cn.total_credit_amount = totalCredit;
-      const taxRate = isIndia ? 0.18 : 0.05;
-      cn.taxable_amount = Math.round((totalCredit / (1 + taxRate)) * 100) / 100;
+      // Split the credit note using the LINKED INVOICE's actual VAT ratio
+      // (some invoices are 0% VAT — a flat 5% split fabricates tax)
+      const invGrand = linkedInv ? (Number(linkedInv.grand_total) || 0) : 0;
+      const invVat = linkedInv ? (Number(linkedInv.total_tax ?? linkedInv.vat_total) || 0) : 0;
+      const invRatio = (linkedInv && invGrand > 0) ? (invVat / invGrand) : taxRate;
+      cn.taxable_amount = Math.round((totalCredit * (1 - invRatio)) * 100) / 100;
       cn.tax_amount = Math.round((totalCredit - cn.taxable_amount) * 100) / 100;
 
       const submitBtn = e.target.querySelector('button[type="submit"]');
