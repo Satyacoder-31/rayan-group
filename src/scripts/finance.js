@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v239';
+    const CURRENT_DB_VERSION = 'v2026_clean_v240';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -7769,6 +7769,7 @@ class FinanceApp {
       <tr>
         <td style="white-space:nowrap !important; font-family:monospace; font-size:0.86rem; font-weight:700; color:#38bdf8; min-width:180px;">
           ${inv.invoice_no || '—'}
+          ${String(inv.doc_type || '').toLowerCase() === 'proforma' ? `<div style="font-size:0.65rem; color:#f59e0b; font-weight:800;">PROFORMA INVOICE</div>` : ''}
           ${(() => {
         const rawLpo = (inv.lpo_no || inv.po_reference || inv.order_no || '').replace(/^\.\s*/, '').trim();
         return (rawLpo && rawLpo !== '.' && rawLpo !== '/') ? `<div style="font-size:0.68rem; color:#94a3b8; font-weight:500; font-family:sans-serif;">LPO: ${rawLpo}</div>` : '';
@@ -15880,6 +15881,7 @@ class FinanceApp {
       const initialSalesperson = editInv ? (editInv.salesperson || '') : '';
       const initialDrc = editInv ? Boolean(editInv.drc_applicable) : false;
       const initialSubject = editInv ? (editInv.subject || '') : '';
+      const initialDocType = editInv ? (String(editInv.doc_type || '').toLowerCase() === 'proforma' ? 'proforma' : 'tax') : 'tax';
       const initialPaymentStage = editInv ? (editInv.payment_stage || 'standard') : 'standard';
       const initialClaimPct = editInv ? (editInv.claim_pct || 100) : 100;
 
@@ -16089,6 +16091,15 @@ class FinanceApp {
                   <input type="checkbox" id="inv-drc-checkbox" ${initialDrc ? 'checked' : ''} style="cursor:pointer; accent-color:#0099e6;">
                   <span>This transaction is applicable for Domestic Reverse Charge (DRC)</span>
                 </label>
+              </div>
+
+              <!-- Document Title Row (Tax Invoice / Proforma Invoice) -->
+              <div class="fin-form-group" style="margin-bottom:1rem;">
+                <label class="fin-form-label">Document Title <span style="font-size:0.75rem; color:#64748b;" title="Proforma Invoice for quotations/advance requests without VAT; Tax Invoice for official VAT invoices">ⓘ</span></label>
+                <select id="inv-doc-type" class="fin-form-select">
+                  <option value="tax" ${initialDocType === 'tax' ? 'selected' : ''}>Tax Invoice</option>
+                  <option value="proforma" ${initialDocType === 'proforma' ? 'selected' : ''}>Proforma Invoice</option>
+                </select>
               </div>
 
               <!-- Subject Row -->
@@ -18323,6 +18334,7 @@ class FinanceApp {
       const salespersonVal = (document.getElementById('inv-salesperson')?.value || '').trim();
       const drcApplicable = Boolean(document.getElementById('inv-drc-checkbox')?.checked);
       const subjectVal = (document.getElementById('inv-subject')?.value || '').trim();
+      const docTypeVal = (document.getElementById('inv-doc-type')?.value || 'tax').toLowerCase() === 'proforma' ? 'proforma' : 'tax';
 
       const billingAddressDetails = this.currentBillingAddress || (custAddress ? {
         street1: custAddress,
@@ -18576,6 +18588,7 @@ class FinanceApp {
         salesperson: salespersonVal,
         drc_applicable: drcApplicable,
         subject: subjectVal,
+        doc_type: docTypeVal,
         project_id: prjId,
         project_name: prjName,
         po_reference: poRef,
@@ -30128,6 +30141,8 @@ Scope of Work & Technical Execution:
 
     const curr = inv.currency || (this.activeCompanyId === 'ashaz-eng-in' ? 'INR' : 'AED');
     const isIndia = curr === 'INR' || inv.company_id === 'ashaz-eng-in';
+    const isProforma = String(inv.doc_type || '').toLowerCase() === 'proforma';
+    const docLabel = isProforma ? 'PROFORMA INVOICE' : 'TAX INVOICE';
 
     let comp = (this.db?.companies || []).find(c => c.id === (inv.company_id || this.activeCompanyId)) ||
       (defaultSeedData.companies || []).find(c => c.id === (inv.company_id || this.activeCompanyId));
@@ -30373,7 +30388,7 @@ Scope of Work & Technical Execution:
 
               <div style="text-align:right; flex-shrink:0;">
                 <div style="font-size:1.85rem; font-weight:900; color:#111827; letter-spacing:-0.01em; line-height:1; margin-bottom:4px;">
-                  TAX INVOICE
+                  ${docLabel}<button type="button" class="fin-doc-print-hide" onclick="window.finApp.toggleInvoiceDocType('${inv.id || inv.invoice_no}')" style="background:none; border:none; color:#0284c7; cursor:pointer; font-size:0.85rem; padding:0 4px; vertical-align:middle;" title="Switch between Tax Invoice and Proforma Invoice">${isProforma ? ' 🧾' : ' ✏️'}</button>
                 </div>
                 <div style="font-size:0.95rem; font-weight:700; color:#1f2937; margin-bottom:8px; white-space:nowrap;">
                   # ${inv.invoice_no || (isTopRock ? 'REC-RG-INV-44035' : 'REC-RG-INV-44049')}
@@ -30565,7 +30580,7 @@ Scope of Work & Technical Execution:
             <!-- Clean Fixed System Generated Footer (Matching Screenshot 100%, No Stamp, No Signature) -->
             <div style="margin-top:0.75rem; padding-top:0.5rem; border-top:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:#6b7280; font-family:'Plus Jakarta Sans', -apple-system, sans-serif;">
               <div style="flex:1; text-align:center; letter-spacing:0.01em;">
-                This is a system-generated tax invoice and does not require a signature or stamp.
+                This is a system-generated ${isProforma ? 'Proforma Invoice' : 'tax invoice'} and does not require a signature or stamp.
               </div>
               <div style="min-width:20px; text-align:right; font-weight:600; color:#9ca3af;">1</div>
             </div>
@@ -30639,6 +30654,20 @@ Scope of Work & Technical Execution:
       this.openInvoicePrintModal(inv.id || inv.invoice_no);
       this.renderActiveTab();
     }
+  }
+
+  // Quick toggle between Tax Invoice and Proforma Invoice document title
+  toggleInvoiceDocType(invoiceId) {
+    const inv = (this.db?.invoices || []).find(i => i.id === invoiceId || i.invoice_no === invoiceId);
+    if (!inv) return;
+    const isProforma = String(inv.doc_type || '').toLowerCase() === 'proforma';
+    inv.doc_type = isProforma ? 'tax' : 'proforma';
+    inv.updated_at = new Date().toISOString();
+    this.saveDatabaseToCache();
+    this.syncApi('update_invoice', { invoice: inv }).catch(e => console.warn('Doc type sync:', e));
+    this.showNotification(`${inv.invoice_no} is now a ${isProforma ? 'TAX' : 'PROFORMA'} INVOICE.`, 'success');
+    this.openInvoicePrintModal(inv.id || inv.invoice_no);
+    this.renderActiveTab();
   }
 
   // 2. RECEIPT VOUCHER PRINT MODAL (Simple, Clean, Official with Logo, Stamp & Signature)
