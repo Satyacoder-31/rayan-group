@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v234';
+    const CURRENT_DB_VERSION = 'v2026_clean_v235';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -6593,14 +6593,15 @@ class FinanceApp {
       const vt = vatLedger?.totals || {};
       const realizedOutputVat = Number(vt.recVat) || 15728.45;
       const creditNotesVat = Number(vt.cnVat) || 0;
-      const recoverableInputVat = Number(vt.pmtVat) || 3180.92;
+      const expenseVatFromLedger = Number(vt.expenseVat) || 0;
+      const recoverableInputVat = vt.totalInputVat !== undefined ? Number(vt.totalInputVat) : Math.round(((Number(vt.pmtVat) || 3180.92) + expenseVatFromLedger) * 100) / 100;
       const netVatPayable = vt.netVatPayable !== undefined ? Number(vt.netVatPayable) : Math.round((realizedOutputVat - creditNotesVat - recoverableInputVat) * 100) / 100;
       totalFormatted = this.formatCurrency(netVatPayable);
 
       formulaSteps = [
         { type: 'add', label: 'Box 1a: Output VAT Collected (+)', value: this.formatCurrency(realizedOutputVat), desc: '5% Standard rated VAT collected on realized client receipts' },
         { type: 'sub', label: 'Box 2: Credit Notes VAT (-)', value: this.formatCurrency(creditNotesVat), desc: 'VAT reductions on applied sales credit notes' },
-        { type: 'sub', label: 'Box 9: Recoverable Input VAT (-)', value: this.formatCurrency(recoverableInputVat), desc: '5% VAT paid on certified vendor supplies & expenses' },
+        { type: 'sub', label: 'Box 9: Recoverable Input VAT (-)', value: this.formatCurrency(recoverableInputVat), desc: '5% VAT paid on certified vendor supplies & business expense claims' },
         { type: 'eq', label: 'Box 12: Net VAT Due to FTA (=)', value: totalFormatted, desc: 'Net statutory tax payable under UAE Federal Decree-Law No. 8' }
       ];
 
@@ -13323,11 +13324,13 @@ class FinanceApp {
     const totalTaxOutput = invoices.filter(i => i.status !== 'void').reduce((s, i) => s + (Number(i.total_tax) || 0), 0) - Math.round((issuedCreditNotesTotal * 0.05) * 100) / 100;
     const totalCostMaterials = bills.filter(b => b.status !== 'void').reduce((s, b) => s + (Number(b.taxable_subtotal) || 0), 0);
     const totalTaxInput = bills.filter(b => b.status !== 'void').reduce((s, b) => s + (Number(b.tax_total) || 0), 0);
+    const totalExpenseVat = expenses.reduce((s, e) => s + (Number(e.vat_amount || e.tax_amount) || 0), 0);
+    const totalInputVat = totalTaxInput + totalExpenseVat;
     const totalOperatingExpenses = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
     const grossProfit = totalSales - totalCostMaterials;
     const netProfit = grossProfit - totalOperatingExpenses;
-    const netGstPayable = Math.max(0, totalTaxOutput - totalTaxInput);
+    const netGstPayable = Math.max(0, totalTaxOutput - totalInputVat);
     const isIndia = this.activeCompanyId === 'ashaz-eng-in';
 
     root.innerHTML = `
@@ -13397,6 +13400,10 @@ class FinanceApp {
             <div class="fin-calc-row">
               <span>${isIndia ? 'Input Tax Credit (ITC Available from Purchase Bills)' : 'Input VAT Recoverable (Purchase Bills)'}</span>
               <strong style="color:#10b981;">${this.formatCurrency(totalTaxInput)}</strong>
+            </div>
+            <div class="fin-calc-row">
+              <span>${isIndia ? 'Add: ITC on Business Expenses (Input GST)' : 'Add: Input VAT on Operational Expenses (Recoverable)'}</span>
+              <strong style="color:#10b981;">+ ${this.formatCurrency(totalExpenseVat)}</strong>
             </div>
             <div class="fin-calc-row grand-total" style="border-top:2px solid #0099e6; color:#38bdf8;">
               <span>${isIndia ? 'Net GST Cash Liability' : 'Net VAT Payable to FTA'}</span>
@@ -13777,8 +13784,19 @@ class FinanceApp {
     const netOutputVat = Math.round((totalRecVat - totalCnVat) * 100) / 100;
     const netOutputTaxable = Math.round((totalRecTaxable - totalCnTaxable) * 100) / 100;
 
+    // Recoverable Input VAT: vendor payments in period + VAT on operational
+    // expense claims in period (FTA Box 9 recoverable tax)
+    const periodExpenseVat = (this.db?.expenses || [])
+      .filter(e => this.matchesActiveCompany(e.company_id))
+      .filter(e => {
+        const d = e.expense_date || e.date || '';
+        return !d || (d >= range.start && d <= range.end);
+      })
+      .reduce((s, e) => s + (Number(e.vat_amount || e.tax_amount) || 0), 0);
+    const totalInputVat = Math.round((totalPmtVat + periodExpenseVat) * 100) / 100;
+
     // Final Net VAT Payable to Government
-    const netVatPayable = Math.round((netOutputVat - totalPmtVat) * 100) / 100;
+    const netVatPayable = Math.round((netOutputVat - totalInputVat) * 100) / 100;
 
     return {
       receipts: receiptsData,
@@ -13797,6 +13815,8 @@ class FinanceApp {
         pmtGross: totalPmtGross,
         pmtTaxable: totalPmtTaxable,
         pmtVat: totalPmtVat,
+        expenseVat: Math.round(periodExpenseVat * 100) / 100,
+        totalInputVat,
         netOutputTaxable,
         netOutputVat,
         netVatPayable,
@@ -13953,6 +13973,11 @@ class FinanceApp {
             <span class="fin-metric-label">3. Recoverable Input VAT (Payment-Out)</span>
             <div class="fin-metric-value" style="color:#38bdf8;">- ${this.formatCurrency(t.pmtVat)}</div>
             <span class="fin-metric-sub">Subtracted from vendor disbursements (${this.formatCurrency(t.pmtGross)})</span>
+          </div>
+          <div class="fin-metric-card">
+            <span class="fin-metric-label">3b. Recoverable Input VAT (Expenses)</span>
+            <div class="fin-metric-value" style="color:#34d399;">- ${this.formatCurrency(t.expenseVat)}</div>
+            <span class="fin-metric-sub">Subtracted from business expense claims (FTA Box 9)</span>
           </div>
           <div class="fin-metric-card" style="border-color:rgba(168,85,247,0.4); background:rgba(168,85,247,0.06);">
             <span class="fin-metric-label" style="color:#c084fc; font-weight:700;">4. Net VAT Payable to FTA (${ledger.range.shortLabel})</span>
