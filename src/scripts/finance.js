@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v237';
+    const CURRENT_DB_VERSION = 'v2026_clean_v238';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -23434,6 +23434,20 @@ class FinanceApp {
   }
 
   // 8. ADD CUSTOMER MODAL
+  // Sequential customer code generator: CUST-REC-1001, CUST-REC-1002, ...
+  getNextCustomerCode() {
+    const codes = (this.db?.customers || []).map(c => c && c.code ? String(c.code) : '');
+    let maxSerial = 1000;
+    codes.forEach(code => {
+      const m = code.match(/^CUST-REC-(\d+)$/i);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (!isNaN(n) && n > maxSerial) maxSerial = n;
+      }
+    });
+    return `CUST-REC-${maxSerial + 1}`;
+  }
+
   openCreateCustomerModal() {
     const modalHtml = `
       <div class="fin-modal-backdrop open" id="modal-add-cust">
@@ -23606,6 +23620,12 @@ class FinanceApp {
 
     this.getModalContainer().innerHTML = modalHtml;
 
+    // Pre-fill Customer Code with next serial number (CUST-REC-XXXX)
+    const nextCodeInput = document.getElementById('new-cust-code');
+    if (nextCodeInput && !nextCodeInput.value) {
+      nextCodeInput.value = this.getNextCustomerCode();
+    }
+
     // Toggle custom AR account input
     const arSel = document.getElementById('new-cust-ar');
     const arCustom = document.getElementById('new-cust-ar-custom');
@@ -23649,7 +23669,7 @@ class FinanceApp {
       const customCode = (document.getElementById('new-cust-code')?.value || '').trim();
       const codePart = compName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'CUST';
       const custId = `cust-${Date.now().toString(36)}`;
-      const custCode = customCode || `CUST-${codePart}-${Math.floor(100 + Math.random() * 900)}`;
+      const custCode = customCode || this.getNextCustomerCode();
 
       const termsDays = Number(document.getElementById('new-cust-terms').value) || 0;
       const termsLabel = termsDays === 0 ? 'Due on Receipt' : `${termsDays} Days`;
