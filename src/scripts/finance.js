@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v240';
+    const CURRENT_DB_VERSION = 'v2026_clean_v241';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -5059,6 +5059,13 @@ class FinanceApp {
                       <span class="fin-qc-desc">Bill client with ${this.activeCompanyId === 'ashaz-eng-in' ? 'GST' : 'VAT 5%'}</span>
                     </div>
                   </button>
+                  <button type="button" class="fin-qc-item" id="qa-btn-proforma">
+                    <span class="fin-qc-badge-icon" style="background:rgba(245,158,11,0.15); color:#fbbf24;">🧾</span>
+                    <div class="fin-qc-text">
+                      <span class="fin-qc-name">Proforma Invoice</span>
+                      <span class="fin-qc-desc">Estimate / advance bill (no VAT yet)</span>
+                    </div>
+                  </button>
                 ` : ''}
                 ${this.hasPermission('record_receipt') ? `
                   <button type="button" class="fin-qc-item" id="qa-btn-receipt">
@@ -5831,6 +5838,9 @@ class FinanceApp {
     // 9. Quick Actions button bindings (Inside Quick Create Menu)
     const qaInvoice = document.getElementById('qa-btn-invoice');
     if (qaInvoice) qaInvoice.onclick = () => this.openCreateInvoiceModal();
+
+    const qaProforma = document.getElementById('qa-btn-proforma');
+    if (qaProforma) qaProforma.onclick = () => this.openCreateInvoiceModal(null, 'proforma');
 
     const qaBill = document.getElementById('qa-btn-bill');
     if (qaBill) qaBill.onclick = () => this.openCreateBillModal();
@@ -15848,7 +15858,7 @@ class FinanceApp {
   }
 
   // 1. CREATE TAX INVOICE MODAL
-  openCreateInvoiceModal(editInvoiceId = null) {
+  openCreateInvoiceModal(editInvoiceId = null, presetDocType = null) {
     try {
       const editInv = editInvoiceId ? (this.db?.invoices || []).find(i => i.id === editInvoiceId || i.invoice_no === editInvoiceId) : null;
       const customers = this.db?.customers || [];
@@ -15857,7 +15867,7 @@ class FinanceApp {
       const nextInvoiceNo = editInv ? editInv.invoice_no : this.getNextInvoiceNumber();
 
       const isEditing = !!editInv;
-      const modalTitle = isEditing ? (editInv.status === 'draft' ? '✏️ Edit Draft Invoice' : '✏️ Edit Sales Tax Invoice') : '📄 Create Sales Tax Invoice';
+      let modalTitle = isEditing ? (editInv.status === 'draft' ? '✏️ Edit Draft Invoice' : '✏️ Edit Sales Tax Invoice') : '📄 Create Sales Tax Invoice';
       const initialCustName = editInv ? (editInv.customer_name || '') : '';
       const initialCustTrn = editInv ? (editInv.customer_trn || editInv.customer_gstin || editInv.tax_number || '') : '';
       const initialPos = editInv ? (editInv.place_of_supply || 'Dubai') : 'Dubai';
@@ -15881,7 +15891,9 @@ class FinanceApp {
       const initialSalesperson = editInv ? (editInv.salesperson || '') : '';
       const initialDrc = editInv ? Boolean(editInv.drc_applicable) : false;
       const initialSubject = editInv ? (editInv.subject || '') : '';
-      const initialDocType = editInv ? (String(editInv.doc_type || '').toLowerCase() === 'proforma' ? 'proforma' : 'tax') : 'tax';
+      const initialDocType = editInv ? (String(editInv.doc_type || '').toLowerCase() === 'proforma' ? 'proforma' : 'tax') : ((String(presetDocType || '').toLowerCase() === 'proforma') ? 'proforma' : 'tax');
+      if (isEditing && initialDocType === 'proforma') modalTitle = '✏️ Edit Proforma Invoice';
+      else if (!isEditing && initialDocType === 'proforma') modalTitle = '📄 Create Proforma Invoice';
       const initialPaymentStage = editInv ? (editInv.payment_stage || 'standard') : 'standard';
       const initialClaimPct = editInv ? (editInv.claim_pct || 100) : 100;
 
