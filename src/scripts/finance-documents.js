@@ -5160,9 +5160,9 @@ ${collectedCss}
     body { background: #e2e8f0; padding: 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 1.5rem; margin: 0; font-family: Arial, Helvetica, sans-serif; }
     .fin-quotation-paper { position: relative; display: flex; flex-direction: column; width: 210mm; min-height: 285mm; background: #fff; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.12); }
     @media print {
-      @page { size: A4 portrait; margin: 3mm 5mm; }
+      @page { size: 8.5in 11in; margin: 0; }
       body { background: #fff; padding: 0; gap: 0; display: block; }
-      .fin-quotation-paper { box-shadow: none; width: 100%; height: 285mm; min-height: 285mm; page-break-after: always; break-after: page; }
+      .fin-quotation-paper { box-shadow: none; width: 100%; max-width: 100%; min-width: 0; height: auto; min-height: 278mm; overflow: visible; page-break-after: always; break-after: page; border-radius: 0; }
       .fin-quotation-paper:last-child { page-break-after: auto; break-after: auto; }
     }
   </style>

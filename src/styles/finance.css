@@ -6396,7 +6396,7 @@ body.fin-doc-open .fin-app-wrapper {
   margin: 4mm 0 6mm 0 !important;
 }
 .fin-document-paper.fin-quotation-paper .quote-ref-table {
-  width: 164mm !important;
+  width: 100% !important;
   font-size: 9.5pt !important;
   line-height: 1.18 !important;
   color: #111827 !important;
@@ -7192,3 +7192,36 @@ body.fin-doc-open .fin-app-wrapper {
 
 
 
+
+/* ==========================================================================
+   PRINT SAFETY - Commercial Proposal / Quotation pages
+   Mobile browsers (iOS Safari) ignore "@page size: 8.5in 11in" and print on
+   A4, which is narrower and taller than US Letter. The fixed Letter-sized
+   paper previously got clipped on the right/bottom ("last pages cutting").
+   These end-of-file print overrides win the cascade and make the pages
+   adapt to whatever paper the device prints on. Content that genuinely
+   overflows now flows to an extra sheet instead of being silently cut.
+   ========================================================================== */
+@media print {
+  .fin-document-paper.fin-quotation-paper {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 278mm !important; /* 1.4mm slack vs 279.4mm Letter page absorbs rounding drift */
+    border-radius: 0 !important;
+  }
+  .fin-document-paper.fin-quotation-paper .quote-page-inner,
+  .fin-document-paper.fin-quotation-paper .quote-page-body,
+  .fin-document-paper.fin-quotation-paper .quote-page2-content,
+  .fin-document-paper.fin-quotation-paper .quote-page3-content {
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+  .fin-document-paper.fin-quotation-paper .quote-ref-table,
+  .fin-document-paper.fin-quotation-paper .quote-kv-table,
+  .fin-document-paper.fin-quotation-paper .quote-auth-table {
+    max-width: 100% !important;
+  }
+}
