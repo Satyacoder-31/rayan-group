@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v251';
+    const CURRENT_DB_VERSION = 'v2026_clean_v252';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -35523,6 +35523,14 @@ Scope of Work & Technical Execution:
                 <input type="date" id="edit-cn-date" class="fin-form-input" value="${cn.credit_date || cn.date || ''}" required>
               </div>
               <div class="fin-form-group">
+                <label class="fin-form-label">VAT Treatment</label>
+                <select id="edit-cn-vat-mode" class="fin-form-select">
+                  <option value="auto" selected>Auto — follow linked invoice's VAT ratio</option>
+                  <option value="none">No VAT (0%) — full amount is taxable credit</option>
+                  <option value="5">Standard 5% VAT (amount is VAT-inclusive)</option>
+                </select>
+              </div>
+              <div class="fin-form-group">
                 <label class="fin-form-label">Credit Reason</label>
                 <input type="text" id="edit-cn-reason" class="fin-form-input" value="${cn.reason || ''}" required>
               </div>
@@ -35559,13 +35567,21 @@ Scope of Work & Technical Execution:
         totalCredit = Math.round(linkedInv.grand_total * 100) / 100;
       }
       cn.total_credit_amount = totalCredit;
-      // Split the credit note using the LINKED INVOICE's actual VAT ratio
-      // (some invoices are 0% VAT — a flat 5% split fabricates tax)
+      // Split the credit note per the selected VAT treatment
+      const vatMode = document.getElementById('edit-cn-vat-mode') ? document.getElementById('edit-cn-vat-mode').value : 'auto';
       const invGrand = linkedInv ? (Number(linkedInv.grand_total) || 0) : 0;
       const invVat = linkedInv ? (Number(linkedInv.total_tax ?? linkedInv.vat_total) || 0) : 0;
-      const invRatio = (linkedInv && invGrand > 0) ? (invVat / invGrand) : 0;
-      cn.taxable_amount = Math.round((totalCredit * (1 - invRatio)) * 100) / 100;
-      cn.tax_amount = Math.round((totalCredit - cn.taxable_amount) * 100) / 100;
+      if (vatMode === 'none') {
+        cn.taxable_amount = totalCredit;
+        cn.tax_amount = 0;
+      } else if (vatMode === '5') {
+        cn.tax_amount = Math.round(totalCredit * 5 / 105 * 100) / 100;
+        cn.taxable_amount = Math.round((totalCredit - cn.tax_amount) * 100) / 100;
+      } else {
+        const invRatio = (linkedInv && invGrand > 0) ? (invVat / invGrand) : 0;
+        cn.taxable_amount = Math.round((totalCredit * (1 - invRatio)) * 100) / 100;
+        cn.tax_amount = Math.round((totalCredit - cn.taxable_amount) * 100) / 100;
+      }
 
       const submitBtn = e.target.querySelector('button[type="submit"]');
       const origBtnText = submitBtn ? submitBtn.innerHTML : 'Save & Update Credit Note';
