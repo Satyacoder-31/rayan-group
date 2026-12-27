@@ -41,7 +41,7 @@ class FinanceApp {
     this.rcpSort = 'serial-desc';
     this.billSort = 'serial-desc';
     this.paySort = 'serial-desc';
-    this.custSort = 'name-asc';
+    this.custSort = 'serial-asc';
     this.vendSort = 'name-asc';
     this.cnSort = 'serial-desc';
     this.dnSort = 'serial-desc';
@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v245';
+    const CURRENT_DB_VERSION = 'v2026_clean_v246';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -8208,7 +8208,7 @@ class FinanceApp {
     const updateCustFilter = () => {
       const q = (custSearch?.value || '').toLowerCase().trim();
       const st = custStatus ? custStatus.value : 'all';
-      const sMode = custSort ? custSort.value : (this.custSort || 'name-asc');
+      const sMode = custSort ? custSort.value : (this.custSort || 'serial-asc');
       this.custSort = sMode;
       if (custClear) custClear.style.display = q ? 'block' : 'none';
 
