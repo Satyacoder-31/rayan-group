@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v250';
+    const CURRENT_DB_VERSION = 'v2026_clean_v251';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -13020,14 +13020,24 @@ class FinanceApp {
 
     // True pending balance from client:
     // (Invoiced - Credited - Collected), perfectly aligned with sum of invoice balance_dues
+    const isClosedPrj = prj.status === 'Closed' || prj.status === 'closed';
+    const netBilled = Math.max(0, Math.round((invoiced - credited) * 100) / 100);
     const autoPendingDue = prjInvoices.length > 0
       ? prjInvoices.reduce((s, i) => s + (Number(i.balance_due) || 0), 0)
-      : Math.max(0, invoiced - credited - collected);
+      : Math.max(0, netBilled - collected);
     let pendingDue = isManual ? Math.max(0, invoiced - credited - collected) : Math.max(0, Math.round(autoPendingDue * 100) / 100);
 
     const contractVal = Number(prj.contract_value) || 0;
-    if (contractVal > 0 && (prj.status === 'Closed' || prj.status === 'closed' || Math.abs(pendingDue - (contractVal - collected)) <= 10.0)) {
-      pendingDue = Math.max(0, Math.round((contractVal - collected) * 100) / 100);
+    if (contractVal > 0 && !isManual) {
+      if (credited > 0.01) {
+        // Credit notes issued on this project: pending = contract less collected less credited
+        // (e.g. fully credited balance must show 0, never contract - collected)
+        if (isClosedPrj) {
+          pendingDue = Math.max(0, Math.round((contractVal - collected - credited) * 100) / 100);
+        }
+      } else if (isClosedPrj || Math.abs(pendingDue - (contractVal - collected)) <= 10.0) {
+        pendingDue = Math.max(0, Math.round((contractVal - collected) * 100) / 100);
+      }
     }
 
     const billsCost = isManual && prj.manual_bills !== undefined ? Number(prj.manual_bills) : autoBillsCost;
@@ -13036,8 +13046,16 @@ class FinanceApp {
     const totalCost = isManual ? Number(prj.manual_cost ?? (billsCost + siteExpenses + salariesCost)) : Math.round((billsCost + siteExpenses + salariesCost) * 100) / 100;
 
     let effNetInvoiced = netInvoiced;
-    if (contractVal > 0 && (prj.status === 'Closed' || prj.status === 'closed' || Math.abs(netInvoiced - contractVal) <= 10.0)) {
-      effNetInvoiced = contractVal;
+    if (contractVal > 0 && !isManual) {
+      if (credited > 0.01) {
+        // Credit notes exist: revenue is the NET billed value (invoiced minus credited),
+        // capped at contract value for closed projects — never the gross contract figure.
+        if (isClosedPrj) {
+          effNetInvoiced = Math.min(netInvoiced, contractVal);
+        }
+      } else if (isClosedPrj || Math.abs(netInvoiced - contractVal) <= 10.0) {
+        effNetInvoiced = contractVal;
+      }
     }
     const netProfit = isManual ? (prj.manual_profit !== undefined ? Number(prj.manual_profit) : Math.round((effNetInvoiced - totalCost) * 100) / 100) : Math.round((effNetInvoiced - totalCost) * 100) / 100;
     const profitMargin = effNetInvoiced > 0 ? ((netProfit / effNetInvoiced) * 100).toFixed(1) : (prj.manual_margin ? Number(prj.manual_margin).toFixed(1) : '0.0');
