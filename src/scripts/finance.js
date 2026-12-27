@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v243';
+    const CURRENT_DB_VERSION = 'v2026_clean_v244';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -32373,7 +32373,7 @@ Scope of Work & Technical Execution:
                 </div>
                 <div class="fin-form-group">
                   <label class="fin-form-label">Payment Terms (Days)</label>
-                  <input type="number" id="edit-inv-terms" class="fin-form-input" value="${inv.payment_terms || 30}" required>
+                  <input type="number" id="edit-inv-terms" class="fin-form-input" value="${inv.payment_terms ?? 30}" required>
                 </div>
                 <div class="fin-form-group">
                   <label class="fin-form-label">Due Date <span style="color:#ef4444;">*</span></label>
@@ -32677,6 +32677,26 @@ Scope of Work & Technical Execution:
       });
     }
 
+    // Auto-recalculate Due Date when Invoice Date or Payment Terms change (matching Create modal behaviour)
+    const recalcEditDueDate = () => {
+      const dateEl = document.getElementById('edit-inv-date');
+      const termsEl = document.getElementById('edit-inv-terms');
+      const dueEl = document.getElementById('edit-inv-due-date');
+      if (!dateEl || !termsEl || !dueEl || !dateEl.value) return;
+      const terms = Number(termsEl.value) || 0;
+      const dt = new Date(dateEl.value + 'T00:00:00');
+      if (isNaN(dt.getTime())) return;
+      dt.setDate(dt.getDate() + terms);
+      dueEl.value = dt.toISOString().split('T')[0];
+    };
+    const editDateEl = document.getElementById('edit-inv-date');
+    const editTermsEl = document.getElementById('edit-inv-terms');
+    if (editDateEl) editDateEl.addEventListener('change', recalcEditDueDate);
+    if (editTermsEl) {
+      editTermsEl.addEventListener('input', recalcEditDueDate);
+      editTermsEl.addEventListener('change', recalcEditDueDate);
+    }
+
     // Form submit
     document.getElementById('edit-invoice-form').onsubmit = async (e) => {
       e.preventDefault();
@@ -32838,6 +32858,7 @@ Scope of Work & Technical Execution:
       inv.invoice_date = document.getElementById('edit-inv-date').value;
       inv.due_date = document.getElementById('edit-inv-due-date').value;
       inv.payment_terms = Number(document.getElementById('edit-inv-terms').value);
+      inv.payment_terms_label = inv.payment_terms > 0 ? `${inv.payment_terms} Days Net` : 'Due Upon Receipt / No Due Date';
       inv.project_name = document.getElementById('edit-inv-project')?.value.trim() || inv.project_name || '';
       const lpoVal = (document.getElementById('edit-inv-order-no')?.value || document.getElementById('edit-inv-lpo')?.value || '').trim();
       inv.po_reference = lpoVal;
