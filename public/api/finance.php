@@ -9239,6 +9239,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             break;
 
+        // Upload Client LPO document as a real file on the server (avoids huge base64 in DB payload)
+        case 'upload_po_file':
+            $upPoId = trim($body['po_id'] ?? '');
+            $upName = trim($body['file_name'] ?? 'Client_LPO.pdf');
+            $upDataUrl = $body['file_data'] ?? '';
+            $uploadResult = null;
+            if ($upPoId && preg_match('#^data:([\w\-\+\/\.]+);base64,#i', $upDataUrl, $upMime)) {
+                $upBin = base64_decode(substr($upDataUrl, strlen($upMime[0])), true);
+                if ($upBin !== false && strlen($upBin) > 0) {
+                    $upDir = dirname(__DIR__) . '/uploads/pos';
+                    if (!is_dir($upDir)) { @mkdir($upDir, 0755, true); }
+                    if (is_dir($upDir) && is_writable($upDir)) {
+                        $upSafe = preg_replace('/[^A-Za-z0-9_\-\.]/', '_', pathinfo($upName, PATHINFO_FILENAME));
+                        $upExt = strtolower(pathinfo($upName, PATHINFO_EXTENSION));
+                        if (!in_array($upExt, ['pdf', 'png', 'jpg', 'jpeg', 'webp'])) $upExt = 'pdf';
+                        $upFile = $upSafe . '-' . preg_replace('/[^0-9]/', '', $upPoId) . '-' . time() . '.' . $upExt;
+                        if (@file_put_contents($upDir . '/' . $upFile, $upBin) !== false) {
+                            $upUrl = 'https://rayan-group.com/uploads/pos/' . $upFile;
+                            if (!isset($db['purchase_orders'])) $db['purchase_orders'] = [];
+                            foreach ($db['purchase_orders'] as &$upPo) {
+                                if (($upPo['id'] ?? '') === $upPoId) {
+                                    $upPo['pdf_url'] = $upUrl;
+                                    $upPo['pdf_name'] = $upSafe . '.' . $upExt;
+                                    unset($upPo['pdf_data']);
+                                    break;
+                                }
+                            }
+                            unset($upPo);
+                            $addAuditLog('upload', 'po', $upPoId, 'Attached client LPO document ' . ($upSafe . '.' . $upExt));
+                            $uploadResult = ['success' => true, 'url' => $upUrl, 'file_name' => $upSafe . '.' . $upExt];
+                        } else {
+                            $uploadResult = ['success' => false, 'error' => 'Could not write file to server storage.'];
+                        }
+                    } else {
+                        $uploadResult = ['success' => false, 'error' => 'Server upload folder is not writable.'];
+                    }
+                } else {
+                    $uploadResult = ['success' => false, 'error' => 'File data could not be decoded.'];
+                }
+            } else {
+                $uploadResult = ['success' => false, 'error' => 'Missing PO id or file data.'];
+            }
+            break;
+
         case 'save_po_terms_template':
             $templateKey = $body['key'] ?? '';
             $template = $body['template'] ?? [];
@@ -13103,6 +13147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'po' => $po ?? null,
         'credit_note' => $cn ?? null,
         'debit_note' => $dn ?? null,
+        'upload' => $uploadResult ?? null,
         'data' => $db
     ]);
     exit;

@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v247';
+    const CURRENT_DB_VERSION = 'v2026_clean_v248';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -11762,7 +11762,7 @@ class FinanceApp {
               <div id="quick-attach-prompt">
                 <div style="font-size:2.5rem; margin-bottom:0.5rem;">📁</div>
                 <div style="font-weight:700; color:#38bdf8; font-size:1rem;">Click to Select or Drop Client LPO PDF Here</div>
-                <div style="font-size:0.76rem; color:#94a3b8; margin-top:0.35rem;">Supported formats: PDF, PNG, JPG, WEBP (Max 25MB)</div>
+                <div style="font-size:0.76rem; color:#94a3b8; margin-top:0.35rem;">Supported formats: PDF, PNG, JPG, WEBP (Max 20MB)</div>
               </div>
               <div id="quick-attach-preview" style="display:none; flex-direction:column; align-items:center; gap:0.4rem;">
                 <div style="font-size:2.2rem;">📄</div>
@@ -11799,8 +11799,8 @@ class FinanceApp {
 
     const handleFile = (file) => {
       if (!file) return;
-      if (file.size > 25 * 1024 * 1024) {
-        alert('File size exceeds 25MB limit. Please upload a smaller PDF or compressed file.');
+      if (file.size > 20 * 1024 * 1024) {
+        alert('File size exceeds 20MB limit. Please compress or split the PDF before attaching.');
         return;
       }
       const reader = new FileReader();
@@ -11846,20 +11846,36 @@ class FinanceApp {
       saveBtn.onclick = async () => {
         if (!pdfDataInp.value) return;
         saveBtn.disabled = true;
-        saveBtn.innerHTML = 'Saving Document...';
+        saveBtn.innerHTML = 'Uploading Document...';
 
-        po.pdf_data = pdfDataInp.value;
-        po.pdf_name = pdfNameInp.value || `${po.po_no}_Client_LPO.pdf`;
-        po.pdf_url = pdfDataInp.value;
-        po.type = 'customer_po';
-        po.direction = 'inward';
+        // Upload the file to the server (real file under /uploads/pos/) instead of
+        // storing multi-MB base64 in the database — large PDFs previously failed to save.
+        try {
+          const up = await this.syncApi('upload_po_file', {
+            po_id: po.id,
+            file_name: pdfNameInp.value || `${po.po_no}_Client_LPO.pdf`,
+            file_data: pdfDataInp.value
+          });
+          if (!up || !up.upload || !up.upload.success || !up.upload.url) {
+            throw new Error((up && up.upload && up.upload.error) || 'Upload failed. Please try a smaller file (max 20MB).');
+          }
+          delete po.pdf_data; // migrate away from base64 storage
+          po.pdf_url = up.upload.url;
+          po.pdf_name = up.upload.file_name;
+          po.type = 'customer_po';
+          po.direction = 'inward';
 
-        await this.syncApi('update_po', { po });
-        this.saveDatabaseToCache();
+          await this.syncApi('update_po', { po });
+          this.saveDatabaseToCache();
 
-        this.closeModal('modal-attach-lpo');
-        this.showNotification(`✓ Client LPO document "${po.pdf_name}" attached successfully!`, 'success');
-        this.renderActiveTab();
+          this.closeModal('modal-attach-lpo');
+          this.showNotification(`✓ Client LPO document "${po.pdf_name}" attached successfully!`, 'success');
+          this.renderActiveTab();
+        } catch (err) {
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = '💾 Save &amp; Attach Document';
+          alert('Could not attach the document: ' + (err.message || err) + '. If the file is very large, please compress it (max 20MB).');
+        }
       };
     }
   }
@@ -12069,8 +12085,8 @@ class FinanceApp {
 
     const handleFormFile = (file) => {
       if (!file) return;
-      if (file.size > 25 * 1024 * 1024) {
-        alert('File size exceeds 25MB limit. Please upload a smaller PDF or compressed file.');
+      if (file.size > 20 * 1024 * 1024) {
+        alert('File size exceeds 20MB limit. Please compress or split the PDF before attaching.');
         return;
       }
       const reader = new FileReader();
@@ -12173,9 +12189,9 @@ class FinanceApp {
           status: statusVal,
           approved_by: this.currentUser?.name || 'Arshad Alam Shaikh',
           notes: notesVal,
-          pdf_data: pdfDataInp.value || (po?.pdf_data || ''),
+          pdf_data: '',
           pdf_name: pdfNameInp.value || (po?.pdf_name || ''),
-          pdf_url: pdfDataInp.value || (po?.pdf_url || ''),
+          pdf_url: (po?.pdf_url || ''),
           line_items: (po?.line_items && po.line_items.length) ? po.line_items : [
             {
               name: notesVal || `Scope of Work as per Client LPO ${poNoVal}`,
@@ -12188,6 +12204,21 @@ class FinanceApp {
             }
           ]
         };
+
+        // If a new file was selected in the form, upload it as a real server file
+        // (multi-MB base64 payloads previously made the save fail silently)
+        if (pdfDataInp.value) {
+          const up = await this.syncApi('upload_po_file', {
+            po_id: poRecord.id,
+            file_name: pdfNameInp.value || `${poRecord.po_no}_Client_LPO.pdf`,
+            file_data: pdfDataInp.value
+          });
+          if (!up || !up.upload || !up.upload.success || !up.upload.url) {
+            throw new Error((up && up.upload && up.upload.error) || 'File upload failed. Please try a smaller file (max 20MB).');
+          }
+          poRecord.pdf_url = up.upload.url;
+          poRecord.pdf_name = up.upload.file_name;
+        }
 
         if (!this.db.purchase_orders) this.db.purchase_orders = [];
         const existingIdx = this.db.purchase_orders.findIndex(p => p.id === poRecord.id || p.po_no === poRecord.po_no);
