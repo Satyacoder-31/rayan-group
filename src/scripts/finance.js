@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v254';
+    const CURRENT_DB_VERSION = 'v2026_clean_v255';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -22871,13 +22871,13 @@ class FinanceApp {
         </div>
 
         <div class="fin-doc-viewport">
-          <div class="fin-document-paper" style="background:#ffffff; color:#111827; padding:8mm 10mm 8mm 10mm; font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box; width:100%; max-width:890px; margin:0 auto 2rem auto; box-shadow:0 4px 20px rgba(0,0,0,0.08); border-radius:4px; page-break-before:avoid; break-before:avoid; page-break-inside:auto; break-inside:auto; flex-shrink:0; min-height:0; height:auto; position:relative; overflow:visible;">
+          <div class="fin-document-paper fin-client-soa-paper" style="background:#ffffff; color:#111827; padding:8mm 10mm 8mm 10mm; font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box; width:100%; max-width:890px; margin:0 auto 2rem auto; box-shadow:0 4px 20px rgba(0,0,0,0.08); border-radius:4px; page-break-before:avoid; break-before:avoid; page-break-inside:auto; break-inside:auto; flex-shrink:0; min-height:0; height:auto; position:relative; overflow:visible;">
 
             ${this.getRayanWatermark()}
 
             <div style="position:relative; z-index:1;">
               <!-- Header -->
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.15rem; gap:1.25rem; border-bottom:2px solid #0f172a; padding-bottom:1rem;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.15rem; gap:1.25rem; border-bottom:2px solid #0f172a; padding-bottom:1rem; page-break-inside:avoid; break-inside:avoid;">
                 <div style="max-width:58%;">
                   <div style="margin-bottom:0.5rem;">
                     <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
@@ -22928,7 +22928,7 @@ class FinanceApp {
               </div>
 
               <!-- Client-Safe KPI Cards: Contract / Billed / Received / Pending -->
-              <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.65rem; margin-bottom:1.25rem;">
+              <div class="fin-kpi-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.65rem; margin-bottom:1.25rem; page-break-inside:avoid; break-inside:avoid;">
                 <div style="background:#f8fafc; border:1px solid #cbd5e1; border-top:3px solid #0f172a; border-radius:6px; padding:0.65rem;">
                   <div style="font-size:0.65rem; font-weight:700; color:#334155; text-transform:uppercase;">Total Contract Value</div>
                   <div style="font-size:1.05rem; font-weight:800; color:#0f172a; margin-top:3px;">${currSym}${Number(prj.contract_value || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
@@ -23120,7 +23120,7 @@ class FinanceApp {
               ` : ''}
 
               <!-- CLIENT STATEMENT SUMMARY BOX -->
-              <div style="background:#f8fafc; border:2px solid #0f172a; border-radius:6px; padding:0.85rem 1.15rem; margin-top:1rem; margin-bottom:1.25rem;">
+              <div class="fin-soa-summary" style="background:#f8fafc; border:2px solid #0f172a; border-radius:6px; padding:0.85rem 1.15rem; margin-top:1rem; margin-bottom:1.25rem; page-break-inside:avoid; break-inside:avoid;">
                 <div style="font-family:'Outfit', sans-serif; font-size:0.82rem; font-weight:800; color:#0f172a; text-transform:uppercase; margin-bottom:0.5rem; letter-spacing:0.5px; border-bottom:1px solid #cbd5e1; padding-bottom:4px; display:flex; justify-content:space-between;">
                   <span>Account Summary &amp; Balance Statement</span>
                   <span style="font-family:'Amiri', serif; font-size:0.9rem; font-weight:700; color:#475569;">ملخص كشف الحساب</span>
@@ -23151,7 +23151,7 @@ class FinanceApp {
               </div>
 
               <!-- Signatures -->
-              <div style="margin-top:1.5rem; padding-top:1rem; border-top:2px solid #0f172a; display:grid; grid-template-columns:repeat(2, 1fr); gap:2rem; page-break-inside:avoid;">
+              <div class="fin-sign-grid" style="margin-top:1.5rem; padding-top:1rem; border-top:2px solid #0f172a; display:grid; grid-template-columns:repeat(2, 1fr); gap:2rem; page-break-inside:avoid; break-inside:avoid;">
                 <div style="border:1px solid #cbd5e1; border-radius:6px; padding:0.75rem; text-align:center; background:#f8fafc;">
                   <div style="font-size:0.68rem; color:#64748b; text-transform:uppercase; font-weight:700; margin-bottom:1.5rem;">For &amp; On Behalf of ${compName.split(' ').slice(0, 2).join(' ')}</div>
                   <div style="font-weight:800; font-size:0.78rem; color:#0f172a;">Finance &amp; Accounts Department</div>

@@ -7225,3 +7225,46 @@ body.fin-doc-open .fin-app-wrapper {
     max-width: 100% !important;
   }
 }
+
+/* ==========================================================================
+   PRINT PAGINATION HARDENING (all official documents)
+   Multi-page documents (invoices, SOAs) previously split badly: table rows
+   cut in half, KPI cards torn across pages, section headings orphaned at
+   page bottom, and summary/signature boxes sliced. These rules give Chrome
+   clean page breaks: repeating table headers, unbreakable rows/cards/boxes.
+   ========================================================================== */
+@media print {
+  /* Repeat table headers on every printed page */
+  .fin-document-paper table thead {
+    display: table-header-group !important;
+  }
+  .fin-document-paper table tfoot {
+    display: table-footer-group !important;
+  }
+  /* Never split a single row, cell or data line across pages */
+  .fin-document-paper table tr,
+  .fin-document-paper table td,
+  .fin-document-paper table th {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  /* Section headings must stay attached to their table below */
+  .fin-document-paper h3,
+  .fin-document-paper h4 {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  /* KPI card grids, summary boxes and signature blocks stay as one unit */
+  .fin-kpi-grid,
+  .fin-soa-summary,
+  .fin-sign-grid,
+  .fin-metrics-grid {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  /* The last page block (totals + signatures) flows to its own page cleanly */
+  .fin-document-paper .fin-soa-summary {
+    page-break-before: auto !important;
+  }
+}
