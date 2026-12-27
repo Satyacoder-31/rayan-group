@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v253';
+    const CURRENT_DB_VERSION = 'v2026_clean_v254';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -13354,6 +13354,9 @@ class FinanceApp {
                       <button type="button" class="fin-btn-row-action" style="background:linear-gradient(135deg, rgba(147,51,234,0.22), rgba(79,70,229,0.22)); color:#c084fc; border:1px solid rgba(147,51,234,0.45); font-weight:700; padding:5px 12px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" onclick="window.finApp.openProjectSOADocument('${prj.id}')" title="Open official Statement of Account (SOA) specifically for this project">
                         <span>📑</span> <span>Project SOA</span>
                       </button>
+                      <button type="button" class="fin-btn-row-action" style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.35); font-weight:700; padding:5px 12px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" onclick="window.finApp.openProjectClientSOADocument('${prj.id}')" title="Open CLIENT-SAFE Statement of Account (no internal costs/expenses/profit — safe to send to the client)">
+                        <span>🤝</span> <span>Client SOA</span>
+                      </button>
                       <button type="button" class="fin-btn-row-action" style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.35); padding:5px 12px; border-radius:6px; font-weight:600; cursor:pointer;" onclick="window.finApp.openCreateInvoiceModal();" title="Create invoice linked to this project">
                         📄 Invoice &rarr;
                       </button>
@@ -22332,6 +22335,7 @@ class FinanceApp {
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openBillPrintModal()">Purchase Bill</button>
               ${cust ? `<button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openCustomerSOADocument('${cust.id}')">Customer SOA</button>` : ''}
               <button type="button" class="fin-doc-pill-btn active" onclick="window.finApp.openProjectSOADocument('${prj.id}')">Project SOA</button>
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openProjectClientSOADocument('${prj.id}')" title="Client-safe statement (no internal costs or profit)">🤝 Client SOA</button>
               <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openConsolidatedProjectsSOA()">Master Projects SOA</button>
             </div>
           </div>
@@ -22805,6 +22809,374 @@ class FinanceApp {
     this.getModalContainer().innerHTML = modalHtml;
     document.body.classList.add('fin-doc-open');
     this.setActiveDocumentTitle(prj.code || prj.id || 'Project-SOA', 'Statement of Account', prj.name);
+  }
+
+  // 6E-2. CLIENT-SAFE PROJECT STATEMENT OF ACCOUNT (No internal costs, expenses, budget or profit — safe to send to client)
+  openProjectClientSOADocument(projectId) {
+    const prj = (this.db?.projects || []).find(p => p.id === projectId || p.code === projectId);
+    if (!prj) {
+      this.showNotification('Project account not found.', 'error');
+      return;
+    }
+    const ledger = this.getProjectLedgerData(prj.id);
+    if (!ledger) return;
+
+    const curr = ledger.curr;
+    const currSym = ledger.currSym;
+    const isIndia = this.activeCompanyId === 'ashaz-eng-in';
+
+    const comp = (this.db?.companies || []).find(c => c.id === this.activeCompanyId) || {};
+    let compName = 'RAYAN ENGINEERING AND CONTRACTING LLC SPC';
+    if (this.activeCompanyId === 'rayan-prop-uae' || this.activeCompanyId === 'rayan-properties-uae') compName = 'RAYAN PROPERTIES';
+    else if (this.activeCompanyId === 'ashaz-eng-in') compName = 'ASHAZ ENGINEERING PRIVATE LIMITED';
+
+    const compTrn = isIndia ? (comp.gstin || '27AABCU9603R1ZM') : (comp.trn_vat || '104937380400003');
+    const compPhone = comp.phone || '+971 2 565 4497';
+    const compEmail = isIndia ? (comp.email || 'accounts.india@rayan-group.com') : 'info@rayan-group.com';
+    const compAddress = isIndia ? (comp.address || 'Mumbai, Maharashtra, India') : (comp.address || 'Al Wahda Commercial Tower, Abu Dhabi, United Arab Emirates');
+
+    const formattedToday = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const soaRef = `SOA-CL-${prj.code || 'PRJ'}-${new Date().getFullYear()}-${Math.floor(Date.now() / 1000).toString().slice(-4)}`;
+
+    const normStatus = (prj.status || 'Active').toLowerCase();
+    const isClosed = normStatus === 'closed' || normStatus === 'completed';
+    const statusLabel = isClosed ? 'CLOSED / COMPLETED' : (normStatus === 'on hold' ? 'ON HOLD' : 'ACTIVE / IN PROGRESS');
+    const statusBadgeColor = isClosed ? '#64748b' : (normStatus === 'on hold' ? '#f59e0b' : '#16a34a');
+
+    const cust = (this.db?.customers || []).find(c => c.id === prj.client_id || (c.name && prj.client_name && c.name.toLowerCase() === prj.client_name.toLowerCase()) || (c.name && prj.client && c.name.toLowerCase() === prj.client.toLowerCase()));
+
+    const modalHtml = `
+      <div class="fin-doc-modal-backdrop" id="fin-doc-print-modal">
+        <div class="fin-doc-toolbar">
+          <div class="fin-doc-toolbar-left">
+            <div class="fin-doc-title-badge">
+              <span>🤝</span>
+              <span>Client SOA — ${prj.code || 'PRJ'} • ${prj.name}</span>
+            </div>
+            <div class="fin-doc-type-pills">
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openInvoicePrintModal()">Tax Invoice</button>
+              ${cust ? `<button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openCustomerSOADocument('${cust.id}')">Customer SOA</button>` : ''}
+              <button type="button" class="fin-doc-pill-btn" onclick="window.finApp.openProjectSOADocument('${prj.id}')">Project SOA (Internal)</button>
+              <button type="button" class="fin-doc-pill-btn active" onclick="window.finApp.openProjectClientSOADocument('${prj.id}')">Client SOA</button>
+            </div>
+          </div>
+          <div class="fin-doc-toolbar-right">
+            <button type="button" class="fin-btn-print-action fin-btn-print-primary" onclick="window.finApp.printDocument()">
+              🖨️ Print / Save as PDF
+            </button>
+            <button type="button" class="fin-btn-print-action fin-btn-print-ghost" onclick="window.finApp.closeDocPrintModal()">
+              ✕ Close
+            </button>
+          </div>
+        </div>
+
+        <div class="fin-doc-viewport">
+          <div class="fin-document-paper" style="background:#ffffff; color:#111827; padding:8mm 10mm 8mm 10mm; font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box; width:100%; max-width:890px; margin:0 auto 2rem auto; box-shadow:0 4px 20px rgba(0,0,0,0.08); border-radius:4px; page-break-before:avoid; break-before:avoid; page-break-inside:auto; break-inside:auto; flex-shrink:0; min-height:0; height:auto; position:relative; overflow:visible;">
+
+            ${this.getRayanWatermark()}
+
+            <div style="position:relative; z-index:1;">
+              <!-- Header -->
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.15rem; gap:1.25rem; border-bottom:2px solid #0f172a; padding-bottom:1rem;">
+                <div style="max-width:58%;">
+                  <div style="margin-bottom:0.5rem;">
+                    <img src="/assets/docs/rayan-doc-logo.svg" alt="RAYAN GROUP" style="height:48px; width:auto; display:block;">
+                  </div>
+                  <div style="font-size:0.85rem; font-weight:800; color:#111827; text-transform:uppercase; letter-spacing:0.02em; line-height:1.25; margin-bottom:4px;">
+                    ${compName}
+                  </div>
+                  <div style="font-size:0.75rem; color:#475569; line-height:1.45;">
+                    <div>${isIndia ? 'GSTIN' : 'TRN'}: <strong>${compTrn}</strong></div>
+                    <div>${compAddress}</div>
+                    <div>Tel: ${compPhone} • Email: ${compEmail}</div>
+                  </div>
+                </div>
+
+                <div style="text-align:right; max-width:42%;">
+                  <div style="font-family:'Outfit', sans-serif; font-size:1.35rem; font-weight:800; color:#0f172a; letter-spacing:0.01em; line-height:1.15;">
+                    STATEMENT OF ACCOUNT
+                  </div>
+                  <div style="font-family:'Amiri', serif; font-size:0.95rem; font-weight:700; color:#475569; margin-top:2px; margin-bottom:6px;">
+                    كشف حساب — ${prj.name}
+                  </div>
+                  <table style="margin-left:auto; font-size:0.75rem; color:#334155; border-collapse:collapse; text-align:right;">
+                    <tr><td style="padding:2px 6px; color:#64748b;">Statement Ref:</td><td style="padding:2px 0 2px 6px; font-weight:700; color:#0f172a; font-family:monospace;">${soaRef}</td></tr>
+                    <tr><td style="padding:2px 6px; color:#64748b;">Date Generated:</td><td style="padding:2px 0 2px 6px; font-weight:700; color:#0f172a;">${formattedToday}</td></tr>
+                    <tr><td style="padding:2px 6px; color:#64748b;">Project Status:</td><td style="padding:2px 0 2px 6px; font-weight:800; color:${statusBadgeColor};">${statusLabel}</td></tr>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Project & Client Dossier (client-safe: contract only, no budget) -->
+              <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:0.85rem 1rem; margin-bottom:1.15rem; display:grid; grid-template-columns:1.2fr 1fr; gap:1.25rem; font-size:0.77rem;">
+                <div>
+                  <div style="font-size:0.68rem; color:#64748b; font-weight:700; text-transform:uppercase; margin-bottom:2px;">Project Information:</div>
+                  <div style="font-size:0.95rem; font-weight:800; color:#0f172a; margin-bottom:3px;">
+                    <span style="font-family:monospace; color:#0284c7; background:rgba(2,132,199,0.08); padding:1px 5px; border-radius:3px; margin-right:4px;">${prj.code || 'PRJ'}</span>
+                    ${prj.name}
+                  </div>
+                  <div style="color:#475569; margin-bottom:2px;">📍 Site Location: <strong>${prj.site_location || 'UAE'}</strong></div>
+                  <div style="color:#475569;">📅 Timeline: <strong>${this.formatDate(prj.start_date)}</strong> &rarr; <strong>${this.formatDate(prj.target_completion)}</strong></div>
+                </div>
+                <div>
+                  <div style="font-size:0.68rem; color:#64748b; font-weight:700; text-transform:uppercase; margin-bottom:2px;">Client &amp; Contract Details:</div>
+                  <strong style="font-size:0.92rem; color:#0f172a;">${this.formatCompanyName(prj.client_name || prj.client)}</strong>
+                  ${cust?.trn ? `<div style="color:#475569; margin-top:2px;">TRN: <strong>${cust.trn}</strong></div>` : ''}
+                  ${cust?.billing_address ? `<div style="color:#64748b; margin-top:2px;">${cust.billing_address}</div>` : ''}
+                  <div style="margin-top:4px;">Contract Value: <strong style="color:#0f172a;">${currSym}${Number(prj.contract_value || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong></div>
+                </div>
+              </div>
+
+              <!-- Client-Safe KPI Cards: Contract / Billed / Received / Pending -->
+              <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.65rem; margin-bottom:1.25rem;">
+                <div style="background:#f8fafc; border:1px solid #cbd5e1; border-top:3px solid #0f172a; border-radius:6px; padding:0.65rem;">
+                  <div style="font-size:0.65rem; font-weight:700; color:#334155; text-transform:uppercase;">Total Contract Value</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:#0f172a; margin-top:3px;">${currSym}${Number(prj.contract_value || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                  <div style="font-size:0.62rem; color:#64748b; margin-top:2px;">Agreed Project Value</div>
+                </div>
+                <div style="background:#f0f9ff; border:1px solid #bae6fd; border-top:3px solid #0284c7; border-radius:6px; padding:0.65rem;">
+                  <div style="font-size:0.65rem; font-weight:700; color:#0369a1; text-transform:uppercase;">Total Billed to Date</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:#0284c7; margin-top:3px;">${currSym}${ledger.netInvoiced.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                  <div style="font-size:0.62rem; color:#0284c7; margin-top:2px;">
+                    Invoiced ${currSym}${ledger.invoiced.toFixed(2)}${ledger.credited > 0.01 ? ` • Less Cr. Notes -${currSym}${ledger.credited.toFixed(2)}` : ''}
+                  </div>
+                </div>
+                <div style="background:#f0fdf4; border:1px solid #86efac; border-top:3px solid #16a34a; border-radius:6px; padding:0.65rem;">
+                  <div style="font-size:0.65rem; font-weight:700; color:#15803d; text-transform:uppercase;">Payments Received</div>
+                  <div style="font-size:1.05rem; font-weight:800; color:#16a34a; margin-top:3px;">${currSym}${ledger.collected.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                  <div style="font-size:0.62rem; color:#16a34a; margin-top:2px;">Inward Client Receipts</div>
+                </div>
+                <div style="background:#fef2f2; border:1px solid #fca5a5; border-top:3px solid #dc2626; border-radius:6px; padding:0.65rem;">
+                  <div style="font-size:0.65rem; font-weight:700; color:#b91c1c; text-transform:uppercase;">Balance Due From Client</div>
+                  <div style="font-size:1.05rem; font-weight:900; color:#dc2626; margin-top:3px;">${currSym}${ledger.pendingDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                  <div style="font-size:0.62rem; color:#b91c1c; margin-top:2px;">${ledger.pendingDue > 0.01 ? 'Outstanding Receivable' : 'Fully Settled ✓'}</div>
+                </div>
+              </div>
+
+              <!-- SECTION 1: CLIENT BILLING REGISTER -->
+              <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0 0.4rem 0;">
+                <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#0f172a; margin:0; text-transform:uppercase;">
+                  1. Billing Register (Sales &amp; Tax Invoices Issued)
+                </h4>
+                <span style="font-size:0.72rem; color:#64748b;">${ledger.prjInvoices.length} invoice(s) registered</span>
+              </div>
+              <div class="fin-doc-table-wrapper" style="margin:0 0 1.15rem 0;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.68rem; table-layout:fixed; box-sizing:border-box;">
+                  <thead>
+                    <tr style="background:#0f172a; color:#ffffff;">
+                      <th style="padding:5px 4px; text-align:left; width:12%; white-space:nowrap; font-size:0.63rem;">Date</th>
+                      <th style="padding:5px 4px; text-align:left; width:25%; white-space:nowrap; font-size:0.63rem;">Invoice #</th>
+                      <th style="padding:5px 4px; text-align:left; width:26%; font-size:0.63rem;">Scope Description</th>
+                      <th style="padding:5px 4px; text-align:right; width:13%; white-space:nowrap; font-size:0.63rem;">Billed (${curr})</th>
+                      <th style="padding:5px 4px; text-align:right; width:12%; white-space:nowrap; font-size:0.63rem;">Collected</th>
+                      <th style="padding:5px 4px; text-align:right; width:12%; white-space:nowrap; font-size:0.63rem;">Pending Due</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${ledger.prjInvoices.length > 0 ? ledger.prjInvoices.map(inv => {
+      const invPaid = Number(inv.amount_paid) || 0;
+      const invDue = Number(inv.balance_due) || 0;
+      const st = String(inv.status || 'unpaid').toLowerCase();
+      const badgeBg = st === 'paid'
+        ? 'background:#ecfdf5; color:#059669; border:1px solid rgba(5,150,105,0.25);'
+        : (st === 'partially_paid'
+          ? 'background:#f0f9ff; color:#0284c7; border:1px solid rgba(2,132,199,0.25);'
+          : (st.includes('credit')
+            ? 'background:rgba(147,51,234,0.1); color:#9333ea; border:1px solid rgba(147,51,234,0.25);'
+            : 'background:#fef2f2; color:#dc2626; border:1px solid rgba(220,38,38,0.25);'));
+      return `
+                      <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="padding:5px 4px; color:#64748b; white-space:nowrap; font-size:0.63rem;">${this.formatDate(inv.invoice_date || inv.date)}</td>
+                        <td style="padding:5px 4px; color:#0f172a; white-space:nowrap;">
+                          <span style="font-size:0.65rem; font-weight:700; color:#0f172a; white-space:nowrap; letter-spacing:-0.01em; display:inline-block;">${inv.invoice_no}</span>
+                          <span style="font-size:0.55rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 3.5px; border-radius:3px; margin-left:3px; vertical-align:middle; white-space:nowrap; ${badgeBg}">${inv.status}</span>
+                        </td>
+                        <td style="padding:5px 4px; color:#334155; word-break:break-word; font-size:0.64rem; line-height:1.25;">${inv.project_name || inv.notes || inv.line_items?.[0]?.description || 'Contracting & Fitout Works'}</td>
+                        <td style="padding:5px 4px; text-align:right; font-weight:700; color:#0f172a; white-space:nowrap; font-size:0.65rem; font-variant-numeric:tabular-nums;">${Number(inv.grand_total || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td style="padding:5px 4px; text-align:right; font-weight:700; color:#16a34a; white-space:nowrap; font-size:0.65rem; font-variant-numeric:tabular-nums;">${invPaid.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td style="padding:5px 4px; text-align:right; font-weight:800; color:${invDue > 0.02 ? '#dc2626' : '#16a34a'}; white-space:nowrap; font-size:0.66rem; font-variant-numeric:tabular-nums;">${invDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      </tr>
+                    `;
+    }).join('') : `
+                      <tr><td colspan="6" style="padding:8px; text-align:center; color:#94a3b8; font-style:italic;">No invoices registered yet.</td></tr>
+                    `}
+                  </tbody>
+                  <tfoot>
+                    <tr style="background:#f1f5f9; font-weight:800; border-top:2px solid #0f172a; border-bottom:2px solid #0f172a;">
+                      <td colspan="3" style="padding:6px; text-align:right; text-transform:uppercase;">Total Invoiced Billings:</td>
+                      <td style="padding:6px; text-align:right; color:#0f172a;">${ledger.invoiced.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      <td style="padding:6px; text-align:right; color:#16a34a;">${ledger.collected.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      <td style="padding:6px; text-align:right; color:#dc2626;">${ledger.pendingDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                    </tr>
+                    ${ledger.credited > 0.01 ? `
+                    <tr style="background:#faf5ff; font-weight:700; border-top:1px dashed #d8b4fe; font-size:0.68rem;">
+                      <td colspan="3" style="padding:4px 6px; text-align:right; color:#9333ea; text-transform:uppercase;">Less Applied Credit Notes:</td>
+                      <td style="padding:4px 6px; text-align:right; color:#9333ea;">-${ledger.credited.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      <td colspan="2" style="padding:4px 6px; text-align:right; color:#64748b; font-style:italic;">Adjusted against invoice balances</td>
+                    </tr>
+                    <tr style="background:#f1f5f9; font-weight:800; border-top:1px solid #cbd5e1; font-size:0.71rem;">
+                      <td colspan="3" style="padding:5px 6px; text-align:right; color:#0f172a; text-transform:uppercase;">Net Billed &amp; Balance Due:</td>
+                      <td style="padding:5px 6px; text-align:right; color:#0284c7;">${ledger.netInvoiced.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      <td style="padding:5px 6px; text-align:right; color:#16a34a;">${ledger.collected.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      <td style="padding:5px 6px; text-align:right; color:#dc2626; font-size:0.75rem;">${ledger.pendingDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                    </tr>
+                    ` : ''}
+                  </tfoot>
+                </table>
+              </div>
+
+              <!-- SECTION 2: SALES CREDIT NOTES -->
+              ${(ledger.prjCreditNotes && ledger.prjCreditNotes.length > 0) ? `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0 0.4rem 0;">
+                  <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#9333ea; margin:0; text-transform:uppercase;">
+                    2. Credit Notes &amp; Receivable Adjustments
+                  </h4>
+                  <span style="font-size:0.72rem; color:#64748b;">${ledger.prjCreditNotes.length} credit note(s) applied</span>
+                </div>
+                <div class="fin-doc-table-wrapper" style="margin:0 0 1.15rem 0;">
+                  <table style="width:100%; border-collapse:collapse; font-size:0.72rem; table-layout:fixed;">
+                    <thead>
+                      <tr style="background:#581c87; color:#ffffff;">
+                        <th style="padding:6px; text-align:left; width:13%; white-space:nowrap;">Date</th>
+                        <th style="padding:6px; text-align:left; width:24%; white-space:nowrap;">Credit Note #</th>
+                        <th style="padding:6px; text-align:left; width:22%; white-space:nowrap;">Ref. Invoice #</th>
+                        <th style="padding:6px; text-align:left; width:25%;">Reason / Adjustment Purpose</th>
+                        <th style="padding:6px; text-align:right; width:16%; white-space:nowrap;">Credit Amount (${curr})</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${ledger.prjCreditNotes.map(cn => {
+      const cnAmt = Number(cn.total_credit_amount) || ((Number(cn.taxable_amount) || 0) + (Number(cn.tax_amount) || 0));
+      return `
+                          <tr style="border-bottom:1px solid #e2e8f0;">
+                            <td style="padding:6px; color:#64748b; white-space:nowrap;">${this.formatDate(cn.credit_note_date || cn.date)}</td>
+                            <td style="padding:6px 4px; font-weight:700; color:#9333ea; white-space:nowrap;">${cn.credit_note_no}</td>
+                            <td style="padding:6px; color:#0f172a; font-family:monospace; font-weight:600; white-space:nowrap;">${cn.ref_invoice_no || cn.invoice_no || '—'}</td>
+                            <td style="padding:6px; color:#475569; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${cn.adjustment_reason || cn.reason || 'Deduction / settlement adjustment'}</td>
+                            <td style="padding:6px; text-align:right; font-weight:800; color:#9333ea; white-space:nowrap;">-${currSym}${cnAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                          </tr>
+                        `;
+    }).join('')}
+                    </tbody>
+                    <tfoot>
+                      <tr style="background:#faf5ff; font-weight:800; border-top:1px solid #d8b4fe;">
+                        <td colspan="4" style="padding:6px; text-align:right; text-transform:uppercase; color:#6b21a8;">Total Credit Notes Deducted:</td>
+                        <td style="padding:6px; text-align:right; color:#9333ea; font-weight:800; white-space:nowrap;">-${currSym}${ledger.credited.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              ` : ''}
+
+              <!-- SECTION 3: CLIENT COLLECTIONS & RECEIPTS -->
+              ${(ledger.prjReceipts.length > 0 || ledger.collected > 0) ? `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0 0.4rem 0;">
+                  <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#0f172a; margin:0; text-transform:uppercase;">
+                    3. Payments Received from Client
+                  </h4>
+                  <span style="font-size:0.72rem; color:#64748b;">${ledger.prjReceipts.length || 1} payment record(s)</span>
+                </div>
+                <div class="fin-doc-table-wrapper" style="margin:0 0 1.15rem 0;">
+                  <table style="width:100%; border-collapse:collapse; font-size:0.72rem; table-layout:fixed;">
+                    <thead>
+                      <tr style="background:#f1f5f9; color:#475569; border-bottom:1px solid #cbd5e1;">
+                        <th style="padding:5px 6px; text-align:left; width:17%; white-space:nowrap;">Receipt #</th>
+                        <th style="padding:5px 6px; text-align:left; width:13%; white-space:nowrap;">Date</th>
+                        <th style="padding:5px 6px; text-align:left; width:18%;">Payment Mode</th>
+                        <th style="padding:5px 6px; text-align:left; width:26%;">Bank / Wire Ref</th>
+                        <th style="padding:5px 6px; text-align:left; width:12%;">Allocation</th>
+                        <th style="padding:5px 6px; text-align:right; width:14%; white-space:nowrap;">Amount Received</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${ledger.prjReceipts.length > 0 ? ledger.prjReceipts.map(r => `
+                        <tr style="border-bottom:1px solid #e2e8f0;">
+                          <td style="padding:5px 6px; font-weight:700; font-size:0.69rem; color:#0f172a; white-space:nowrap;">${r.receipt_no}</td>
+                          <td style="padding:5px 6px; color:#64748b; white-space:nowrap;">${this.formatDate(r.receipt_date)}</td>
+                          <td style="padding:5px 6px; color:#334155;">${r.payment_mode || 'Bank Wire'}</td>
+                          <td style="padding:5px 6px; font-family:monospace; color:#475569;">${r.reference_no || 'ADCB Direct Wire'}</td>
+                          <td style="padding:5px 6px; color:#0284c7; font-weight:600;">${r.allocated_invoices?.[0]?.invoice_no || 'Project Account'}</td>
+                          <td style="padding:5px 6px; text-align:right; font-weight:800; color:#16a34a; white-space:nowrap;">${currSym}${Number(r.amount_received || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        </tr>
+                      `).join('') : `
+                        <tr style="border-bottom:1px solid #e2e8f0;">
+                          <td style="padding:5px 6px; font-weight:700; font-size:0.69rem; color:#0f172a; white-space:nowrap;">REC-RV-PROJECT</td>
+                          <td style="padding:5px 6px; color:#64748b; white-space:nowrap;">${this.formatDate(prj.target_completion || '2026-10-04')}</td>
+                          <td style="padding:5px 6px; color:#334155;">Bank Transfer / Wire</td>
+                          <td style="padding:5px 6px; font-family:monospace; color:#475569;">Abu Dhabi Commercial Bank (ADCB)</td>
+                          <td style="padding:5px 6px; color:#0284c7; font-weight:600;">Direct Project Inflows</td>
+                          <td style="padding:5px 6px; text-align:right; font-weight:800; color:#16a34a; white-space:nowrap;">${currSym}${ledger.collected.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        </tr>
+                      `}
+                    </tbody>
+                    <tfoot>
+                      <tr style="background:#f8fafc; font-weight:800; border-top:1px solid #cbd5e1;">
+                        <td colspan="5" style="padding:5px 6px; text-align:right; text-transform:uppercase;">Total Collections Received:</td>
+                        <td style="padding:5px 6px; text-align:right; color:#16a34a; font-weight:800; white-space:nowrap;">${currSym}${ledger.collected.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              ` : ''}
+
+              <!-- CLIENT STATEMENT SUMMARY BOX -->
+              <div style="background:#f8fafc; border:2px solid #0f172a; border-radius:6px; padding:0.85rem 1.15rem; margin-top:1rem; margin-bottom:1.25rem;">
+                <div style="font-family:'Outfit', sans-serif; font-size:0.82rem; font-weight:800; color:#0f172a; text-transform:uppercase; margin-bottom:0.5rem; letter-spacing:0.5px; border-bottom:1px solid #cbd5e1; padding-bottom:4px; display:flex; justify-content:space-between;">
+                  <span>Account Summary &amp; Balance Statement</span>
+                  <span style="font-family:'Amiri', serif; font-size:0.9rem; font-weight:700; color:#475569;">ملخص كشف الحساب</span>
+                </div>
+                <div style="font-size:0.78rem; max-width:520px; margin-left:auto;">
+                  <div style="display:flex; justify-content:space-between; padding:3px 0;">
+                    <span style="color:#475569;">Total Contract Value:</span>
+                    <strong style="color:#0f172a;">${currSym}${Number(prj.contract_value || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; padding:3px 0;">
+                    <span style="color:#475569;">Total Invoiced to Date:</span>
+                    <strong style="color:#0284c7;">+ ${currSym}${ledger.invoiced.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  </div>
+                  ${ledger.credited > 0.01 ? `
+                  <div style="display:flex; justify-content:space-between; padding:3px 0;">
+                    <span style="color:#475569;">Less: Credit Notes Issued:</span>
+                    <strong style="color:#9333ea;">- ${currSym}${ledger.credited.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  </div>` : ''}
+                  <div style="display:flex; justify-content:space-between; padding:3px 0;">
+                    <span style="color:#475569;">Less: Payments Received:</span>
+                    <strong style="color:#16a34a;">- ${currSym}${ledger.collected.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; padding:6px 0; border-top:2px solid #0f172a; margin-top:4px;">
+                    <span style="font-weight:800; color:#b91c1c; text-transform:uppercase;">Balance Due From Client:</span>
+                    <strong style="font-size:0.95rem; font-weight:900; color:#dc2626;">${currSym}${ledger.pendingDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Signatures -->
+              <div style="margin-top:1.5rem; padding-top:1rem; border-top:2px solid #0f172a; display:grid; grid-template-columns:repeat(2, 1fr); gap:2rem; page-break-inside:avoid;">
+                <div style="border:1px solid #cbd5e1; border-radius:6px; padding:0.75rem; text-align:center; background:#f8fafc;">
+                  <div style="font-size:0.68rem; color:#64748b; text-transform:uppercase; font-weight:700; margin-bottom:1.5rem;">For &amp; On Behalf of ${compName.split(' ').slice(0, 2).join(' ')}</div>
+                  <div style="font-weight:800; font-size:0.78rem; color:#0f172a;">Finance &amp; Accounts Department</div>
+                  <div style="font-size:0.68rem; color:#475569;">Authorized Signatory</div>
+                </div>
+                <div style="border:1px dashed #cbd5e1; border-radius:6px; padding:0.75rem; text-align:center; background:#ffffff;">
+                  <div style="font-size:0.68rem; color:#64748b; text-transform:uppercase; font-weight:700; margin-bottom:1.5rem;">Accepted &amp; Acknowledged By Client</div>
+                  <div style="font-weight:800; font-size:0.78rem; color:#0f172a;">${this.formatCompanyName(prj.client_name || prj.client)}</div>
+                  <div style="font-size:0.68rem; color:#475569;">Signature, Stamp &amp; Date</div>
+                </div>
+              </div>
+
+              <div style="margin-top:1.25rem; padding-top:0.75rem; border-top:1px solid #e2e8f0; text-align:center; font-size:0.68rem; color:#64748b;">
+                This is an Official Computer-Generated Statement of Account issued by Rayan Group Enterprise Financial System, summarizing project billings, credit adjustments and client collections.
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.getModalContainer().innerHTML = modalHtml;
+    document.body.classList.add('fin-doc-open');
+    this.setActiveDocumentTitle(prj.code || prj.id || 'Project-Client-SOA', 'Client Statement of Account', prj.name);
   }
 
   // 6F. EXPORT INDIVIDUAL PROJECT SOA AS CSV
