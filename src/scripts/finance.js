@@ -2023,7 +2023,7 @@ class FinanceApp {
       'cn-1793469132205': { no: 'CN-REC-003', date: '2023-03-30' },
       'cn-1793469162750': { no: 'CN-REC-004', date: '2023-08-08' },
       'cn-1793470427362': { no: 'CN-REC-005', date: '2023-09-04' },
-      'cn-1793469117238': { no: 'CN-REC-006', date: '2024-03-15' },
+      'cn-1793469117238': { no: 'CN-REC-006', date: '2023-03-15' },
       'cn-1793471514325': { no: 'CN-REC-007', date: '2024-03-19' },
       'cn-1793508062030': { no: 'CN-REC-008', date: '2024-05-06' },
       'cn-1793508484416': { no: 'CN-REC-009', date: '2024-05-11' },
@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v249';
+    const CURRENT_DB_VERSION = 'v2026_clean_v250';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -5662,6 +5662,11 @@ class FinanceApp {
     if (periodSel) {
       periodSel.onchange = () => {
         this.activePeriod = periodSel.value;
+        // When a specific year is selected on top, the dashboard VAT desk follows that full year
+        if (/^20\d{2}$/.test(this.activePeriod)) {
+          this._dashVatPeriod = 'year:' + this.activePeriod;
+          this._vatPeriod = 'year:' + this.activePeriod;
+        }
         this.renderActiveTab();
       };
     }
@@ -7090,6 +7095,11 @@ class FinanceApp {
                 `).join('')}
               </select>
             </div>
+            ${/^20\d{2}$/.test(this.activePeriod || '') ? `
+            <button type="button" class="fin-btn-quick ${dashVatPeriod === 'year:' + this.activePeriod ? 'primary' : ''}" style="${dashVatPeriod === 'year:' + this.activePeriod ? 'background:linear-gradient(135deg, #00a699, #059669); border-color:#00e5c9; color:#fff; font-weight:700;' : 'border-color:rgba(0,166,153,0.5); color:#00e5c9;'} font-size:0.74rem; padding:0.25rem 0.65rem;" onclick="window.finApp.setDashboardVatPeriod('year:${this.activePeriod}')">
+              📅 Year ${this.activePeriod} (Full Year)
+            </button>
+            ` : ''}
             <button type="button" class="fin-btn-quick ${dashVatPeriod === '3_months' ? 'primary' : ''}" style="${dashVatPeriod === '3_months' ? 'background:linear-gradient(135deg, #00a699, #059669); border-color:#00e5c9; color:#fff; font-weight:700;' : 'border-color:rgba(0,166,153,0.5); color:#00e5c9;'} font-size:0.74rem; padding:0.25rem 0.65rem;" onclick="window.finApp.setDashboardVatPeriod('3_months')">
               ⭐ Last 3 Months (Aug – Oct 2026) [Current Return Due]
             </button>
@@ -13546,6 +13556,18 @@ class FinanceApp {
         isCurrentDue: (year === 2026 && monthNum === 10),
         isSpecificMonth: true,
         monthKey: `${year}-${String(monthNum).padStart(2, '0')}`
+      };
+    }
+    const yearOnlyMatch = String(period).match(/^(?:year:)?(20\d{2})$/);
+    if (yearOnlyMatch) {
+      const y = parseInt(yearOnlyMatch[1], 10);
+      return {
+        id: `year:${y}`,
+        start: `${y}-01-01`,
+        end: `${y}-12-31`,
+        label: `Year ${y} (Full Year: 01 Jan – 31 Dec ${y})`,
+        shortLabel: `Year ${y}`,
+        isCurrentDue: false
       };
     }
     if (period === '3_months') {
@@ -35479,6 +35501,10 @@ Scope of Work & Technical Execution:
                 <input type="text" id="edit-cn-cust" class="fin-form-input" value="${cn.customer_name || ''}" required>
               </div>
               <div class="fin-form-group">
+                <label class="fin-form-label">Credit Note Date</label>
+                <input type="date" id="edit-cn-date" class="fin-form-input" value="${cn.credit_date || cn.date || ''}" required>
+              </div>
+              <div class="fin-form-group">
                 <label class="fin-form-label">Credit Reason</label>
                 <input type="text" id="edit-cn-reason" class="fin-form-input" value="${cn.reason || ''}" required>
               </div>
@@ -35500,6 +35526,12 @@ Scope of Work & Technical Execution:
     document.getElementById('edit-cn-form').onsubmit = async (e) => {
       e.preventDefault();
       cn.customer_name = document.getElementById('edit-cn-cust').value.trim();
+      const cnDateVal = document.getElementById('edit-cn-date').value;
+      if (cnDateVal) {
+        cn.credit_date = cnDateVal;
+        cn.date = cnDateVal;
+        cn.issue_date = cnDateVal;
+      }
       cn.reason = document.getElementById('edit-cn-reason').value.trim();
       let totalCredit = Number(document.getElementById('edit-cn-amount').value) || 0;
       totalCredit = Math.round(totalCredit * 100) / 100;
@@ -35513,7 +35545,7 @@ Scope of Work & Technical Execution:
       // (some invoices are 0% VAT — a flat 5% split fabricates tax)
       const invGrand = linkedInv ? (Number(linkedInv.grand_total) || 0) : 0;
       const invVat = linkedInv ? (Number(linkedInv.total_tax ?? linkedInv.vat_total) || 0) : 0;
-      const invRatio = (linkedInv && invGrand > 0) ? (invVat / invGrand) : taxRate;
+      const invRatio = (linkedInv && invGrand > 0) ? (invVat / invGrand) : 0;
       cn.taxable_amount = Math.round((totalCredit * (1 - invRatio)) * 100) / 100;
       cn.tax_amount = Math.round((totalCredit - cn.taxable_amount) * 100) / 100;
 
