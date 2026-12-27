@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v248';
+    const CURRENT_DB_VERSION = 'v2026_clean_v249';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -11860,6 +11860,7 @@ class FinanceApp {
             throw new Error((up && up.upload && up.upload.error) || 'Upload failed. Please try a smaller file (max 20MB).');
           }
           delete po.pdf_data; // migrate away from base64 storage
+          po.pdf_data = ''; // explicit overwrite so server-side array_merge clears any legacy base64
           po.pdf_url = up.upload.url;
           po.pdf_name = up.upload.file_name;
           po.type = 'customer_po';
