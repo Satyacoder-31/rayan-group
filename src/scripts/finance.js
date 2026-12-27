@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v252';
+    const CURRENT_DB_VERSION = 'v2026_clean_v253';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -9946,6 +9946,9 @@ class FinanceApp {
             </button>
             <button type="button" class="fin-btn-quick" style="border-color:#38bdf8; color:#38bdf8; background:rgba(56,189,248,0.12); font-weight:700;" onclick="window.finApp.openCashToBankDepositModal()" title="Deposit customer cash into ADCB Bank">
               🏦 Deposit Cash to Bank
+            </button>
+            <button type="button" class="fin-btn-quick" style="border-color:#10b981; color:#34d399; background:rgba(16,185,129,0.12); font-weight:700;" onclick="window.finApp.openOwnerFundsModal()" title="Record personal (owner's) money injected into the company, or withdrawn back">
+              💰 Owner's Funds
             </button>
             <button type="button" class="fin-btn-quick" style="border-color:#38bdf8; color:#38bdf8;" onclick="window.finApp.openBankTransferModal()">
               ⇄ Record Transfer / Wire
@@ -27210,6 +27213,142 @@ Scope of Work & Technical Execution:
           submitBtn.innerHTML = 'Confirm Transfer to Rayan Wallet &rarr;';
         }
       }
+    };
+  }
+
+  // 2E. OWNER'S FUNDS INJECTION / WITHDRAWAL (Personal → Company and back)
+  openOwnerFundsModal() {
+    const banks = (this.db?.bank_accounts || []).filter(b => (b.company_id || 'rayan-corp-uae') === this.activeCompanyId);
+    const vaults = (this.db?.cash_in_hand || []).filter(r => (r.company_id || 'rayan-corp-uae') === this.activeCompanyId);
+    const isIndia = this.activeCompanyId === 'ashaz-eng-in';
+    const autoRef = `OF-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const destOptions = [
+      ...banks.map(b => ({ id: b.id, kind: 'bank', label: `🏦 ${b.bank_name} — ${this.formatCurrency(b.balance)}` })),
+      ...vaults.map(v => ({ id: v.id, kind: 'wallet', label: `👛 ${v.register_name || 'Rayan E-Wallets'} — ${this.formatCurrency(v.balance)}` }))
+    ];
+    if (destOptions.length === 0) {
+      alert('No bank account or cash vault found. Add one first.');
+      return;
+    }
+
+    const modalHtml = `
+      <div class="fin-modal-backdrop open" id="modal-owner-funds">
+        <div class="fin-modal-dialog" style="max-width:560px;">
+          <div class="fin-modal-header">
+            <h3 class="fin-modal-title">💰 Owner's Funds — Injection / Withdrawal</h3>
+            <button type="button" class="fin-modal-close" onclick="window.finApp.closeModal('modal-owner-funds')">&times;</button>
+          </div>
+          <div class="fin-modal-body">
+            <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:8px; padding:0.75rem 1rem; margin-bottom:1.15rem; font-size:0.8rem; color:#cbd5e1;">
+              Record personal money you put into the company (Injection) or take out (Withdrawal). Each entry
+              automatically updates the <strong style="color:#34d399;">Director's Current Account — Payable by Company to Director</strong>
+              and the selected Bank / Wallet balance together.
+            </div>
+            <form id="owner-funds-form">
+              <div class="fin-form-group">
+                <label class="fin-form-label">Direction <span style="color:#ef4444;">*</span></label>
+                <select id="of-direction" class="fin-form-select" required>
+                  <option value="injection" selected>💰 Injection — Personal money → Company</option>
+                  <option value="withdrawal">↩️ Withdrawal — Company money → Personal</option>
+                </select>
+              </div>
+              <div class="fin-form-group">
+                <label class="fin-form-label">${isIndia ? 'Bank / Wallet Account' : 'Bank / Wallet Account'} <span style="color:#ef4444;">*</span></label>
+                <select id="of-dest" class="fin-form-select" required>
+                  ${destOptions.map(o => `<option value="${o.kind}:${o.id}">${o.label}</option>`).join('')}
+                </select>
+              </div>
+              <div class="fin-form-grid-2">
+                <div class="fin-form-group">
+                  <label class="fin-form-label">Amount (${isIndia ? 'INR' : 'AED'}) <span style="color:#ef4444;">*</span></label>
+                  <input type="number" id="of-amount" class="fin-form-input" required step="any" placeholder="0.00">
+                </div>
+                <div class="fin-form-group">
+                  <label class="fin-form-label">Date <span style="color:#ef4444;">*</span></label>
+                  <input type="date" id="of-date" class="fin-form-input" required value="${new Date().toISOString().split('T')[0]}">
+                </div>
+              </div>
+              <div class="fin-form-group">
+                <label class="fin-form-label">Reference # (transfer / deposit slip)</label>
+                <input type="text" id="of-ref" class="fin-form-input" value="${autoRef}">
+              </div>
+              <div class="fin-form-group">
+                <label class="fin-form-label">Notes</label>
+                <input type="text" id="of-notes" class="fin-form-input" placeholder="e.g. Personal cash deposited for project expenses">
+              </div>
+              <div class="fin-modal-footer" style="padding:1rem 0 0; background:transparent;">
+                <button type="button" class="fin-btn-quick" onclick="window.finApp.closeModal('modal-owner-funds')">Cancel</button>
+                <button type="submit" class="fin-btn-quick primary">Record Entry &rarr;</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.getModalContainer().innerHTML = modalHtml;
+
+    document.getElementById('owner-funds-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const dir = document.getElementById('of-direction').value;
+      const destRaw = (document.getElementById('of-dest').value || '').split(':');
+      const destKind = destRaw[0];
+      const destId = destRaw.slice(1).join(':');
+      const amount = Math.round((parseFloat(document.getElementById('of-amount').value) || 0) * 100) / 100;
+      const date = document.getElementById('of-date').value;
+      const ref = document.getElementById('of-ref').value.trim();
+      const notes = document.getElementById('of-notes').value.trim();
+      if (!(amount > 0)) { alert('Please enter a valid amount.'); return; }
+
+      const isInjection = dir === 'injection';
+      let acc = null;
+      if (destKind === 'bank') acc = (this.db.bank_accounts || []).find(b => b.id === destId);
+      else acc = (this.db.cash_in_hand || []).find(c => c.id === destId);
+      if (!acc) { alert('Selected account not found.'); return; }
+
+      const oldBal = Number(acc.balance) || 0;
+      const newBal = Math.round((oldBal + (isInjection ? amount : -amount)) * 100) / 100;
+      if (newBal < 0 && !confirm(`This withdrawal will make ${acc.bank_name || acc.register_name} balance negative (AED ${newBal.toFixed(2)}). Continue anyway?`)) return;
+
+      const destLabel = acc.bank_name || acc.register_name || (destKind === 'bank' ? 'Bank' : 'Rayan Wallet');
+
+      // 1. Update the destination balance
+      acc.balance = newBal;
+      this.saveDatabaseToCache();
+      if (destKind === 'bank') {
+        await this.syncApi('update_bank_account', { id: acc.id, bank_account: { balance: newBal } });
+      } else {
+        await this.syncApi('update_cash_register', { id: acc.id, register: { balance: newBal } });
+      }
+
+      // 2. Record the Director's Current Account entry (Payable by Company to Director)
+      const fac = (this.db.loan_accounts || []).find(l => l.id === 'loan-dir-current-act');
+      const trans = {
+        id: `lt-${Date.now().toString(36)}`,
+        company_id: this.activeCompanyId || 'rayan-corp-uae',
+        facility_id: 'loan-dir-current-act',
+        facility_name: fac ? fac.facility_name : "Director's Current Account — Arshad Alam Shaikh",
+        type: isInjection ? 'drawdown' : 'repayment',
+        type_label: isInjection ? 'Personal Funds Contribution' : 'Company Reimbursement to Director',
+        amount: amount,
+        currency: isIndia ? 'INR' : 'AED',
+        date: date,
+        reference_no: ref,
+        notes: `${isInjection ? "Owner's Funds Injection to" : "Owner's Funds Withdrawal from"} ${destLabel}${notes ? ': ' + notes : ''}`
+      };
+      if (fac) {
+        fac.outstanding_balance = Math.round(((Number(fac.outstanding_balance) || 0) + (isInjection ? amount : -amount)) * 100) / 100;
+        fac.available_limit = Math.max(0, (Number(fac.sanctioned_limit) || 0) - (Number(fac.outstanding_balance) || 0));
+      }
+      if (!Array.isArray(this.db.loan_transactions)) this.db.loan_transactions = [];
+      this.db.loan_transactions.unshift(trans);
+      this.saveDatabaseToCache();
+      await this.syncApi('record_loan_transaction', { transaction: trans });
+
+      this.closeModal('modal-owner-funds');
+      this.renderActiveTab();
+      this.showNotification(`✓ ${isInjection ? 'Injection' : 'Withdrawal'} of ${this.formatCurrency(amount)} recorded — ${destLabel} & Director's Current Account updated.`, 'success');
     };
   }
 
