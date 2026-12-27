@@ -4730,8 +4730,10 @@ export function registerPayrollModules(FinanceApp) {
     const compEmail = isIndia ? 'info@ashaz-group.com' : 'info@rayan-group.com';
     const compSite = isIndia ? 'http://ashaz-group.com' : 'http://rayan-group.com';
 
-    const basicVal = Number(slip.basic_salary) || 9500;
-    const accVal = Number(slip.accommodation_allowance) || 5500;
+    // IMPORTANT: no invented defaults — display exactly what the slip contains.
+    // (Previously a slip saved with zero amounts displayed fake 9500/5500/15000 fallbacks.)
+    const basicVal = Number(slip.basic_salary) || 0;
+    const accVal = Number(slip.accommodation_allowance) || 0;
     const consVal = Number(slip.consolidated_allowance) || 0;
     const otVal = Number(slip.normal_overtime) || 0;
     const totEarnVal = Number(slip.total_earnings) || (basicVal + accVal + consVal + (Number(slip.transport_allowance) || 0) + (Number(slip.bonus) || 0) + otVal);
@@ -4932,7 +4934,7 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; color:#334155;">Basic Salary</td>
                       <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827; border-right:1px solid #cbd5e1;">
-                        <span contenteditable="true" spellcheck="false" data-ps-field="basic_salary" title="Click to edit">${formatMoney(slip.basic_salary || basicVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="basic_salary" title="Click to edit">${formatMoney(Number(slip.basic_salary) || basicVal, curr)}</span>
                       </td>
                       <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${slip.advance_deduction > 0 ? 'Salary Advance' : ''}</span></td>
                       <td style="padding:4px 8px; text-align:right; color:#dc2626;"><span contenteditable="true" spellcheck="false">${slip.advance_deduction > 0 ? formatMoney(slip.advance_deduction, curr) : ''}</span></td>
@@ -4940,7 +4942,7 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="border-bottom:1px solid #e2e8f0;">
                       <td style="padding:4px 8px; color:#334155;">Accommodation Allowance</td>
                       <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827; border-right:1px solid #cbd5e1;">
-                        <span contenteditable="true" spellcheck="false" data-ps-field="accommodation_allowance" title="Click to edit">${formatMoney(slip.accommodation_allowance || accVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="accommodation_allowance" title="Click to edit">${formatMoney(Number(slip.accommodation_allowance) || accVal, curr)}</span>
                       </td>
                       <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${slip.absence_deduction > 0 ? 'Absence / Leave' : ''}</span></td>
                       <td style="padding:4px 8px; text-align:right; color:#dc2626;"><span contenteditable="true" spellcheck="false">${slip.absence_deduction > 0 ? formatMoney(slip.absence_deduction, curr) : ''}</span></td>
@@ -4980,7 +4982,7 @@ export function registerPayrollModules(FinanceApp) {
                     <tr style="font-weight:700; background:#f8fafc; border-bottom:1px solid #cbd5e1;">
                       <td style="padding:4px 8px; color:#0f172a;">Total Earnings</td>
                       <td style="padding:4px 8px; text-align:right; color:#0f172a; border-right:1px solid #cbd5e1;">
-                        <span contenteditable="true" spellcheck="false" data-ps-field="total_earnings" title="Click to edit">${formatMoney(slip.total_earnings || totEarnVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="total_earnings" title="Click to edit">${formatMoney(Number(slip.total_earnings) || totEarnVal, curr)}</span>
                       </td>
                       <td style="padding:4px 8px; color:#0f172a;">Total Deductions</td>
                       <td style="padding:4px 8px; text-align:right; color:#dc2626;">
@@ -4992,7 +4994,7 @@ export function registerPayrollModules(FinanceApp) {
                         Net Pay (صافي الراتب المستحق)
                       </td>
                       <td style="padding:6px 10px; text-align:right; color:#15803d; font-size:0.92rem; font-family:'Outfit', sans-serif;">
-                        <span contenteditable="true" spellcheck="false" data-ps-field="net_pay" title="Click to edit net pay">${formatMoney(slip.net_pay || netVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="net_pay" title="Click to edit net pay">${formatMoney(netVal, curr)}</span>
                       </td>
                     </tr>
                   </tbody>
@@ -5033,7 +5035,7 @@ export function registerPayrollModules(FinanceApp) {
                       </td>
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Transferred Amount</td>
                       <td style="padding:4px 8px; font-weight:800; color:#15803d; font-size:0.80rem; text-align:right;">
-                        <span contenteditable="true" spellcheck="false" data-ps-field="transferred_amount" title="Click to edit">${formatMoney(slip.transferred_amount || netVal, curr)}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="transferred_amount" title="Click to edit">${formatMoney(Number(slip.transferred_amount) > 0 ? slip.transferred_amount : netVal, curr)}</span>
                       </td>
                     </tr>
                   </tbody>
@@ -5536,8 +5538,8 @@ export function registerPayrollModules(FinanceApp) {
     const isIndia = cert.company_id === 'ashaz-eng-in';
     const hasEnded = Boolean(cert.end_date_en || cert.end_date_ar) || ['resigned', 'terminated'].includes(String(cert.employment_status || '').toLowerCase());
     const compNameLabel = () => (isIndia ? 'ASHAZ ENGINEERING LTD' : 'RAYAN ENGINEERING AND CONTRACTING LLC SPC');
-    const basicVal = Number(cert.basic_salary) || 9500;
-    const accVal = Number(cert.accommodation_allowance) || 5500;
+    const basicVal = Number(cert.basic_salary) || 0;
+    const accVal = Number(cert.accommodation_allowance) || 0;
     const totalVal = basicVal + accVal;
     const curr = cert.currency || 'AED';
 
@@ -6480,15 +6482,15 @@ export function registerPayrollModules(FinanceApp) {
               <div class="fin-form-grid-3" style="align-items:flex-end;">
                 <div class="fin-form-group" style="margin-bottom:0;">
                   <label class="fin-field-label">Basic Salary (AED)</label>
-                  <input type="number" step="0.01" class="fin-form-input" id="cert-basic-salary" name="basic_salary" value="${cert.basic_salary || 9500}" oninput="window.finApp.calcCertTotalSalary()" style="font-weight:700; color:#f8fafc;">
+                  <input type="number" step="0.01" class="fin-form-input" id="cert-basic-salary" name="basic_salary" value="${Number(cert.basic_salary) || 0}" oninput="window.finApp.calcCertTotalSalary()" style="font-weight:700; color:#f8fafc;">
                 </div>
                 <div class="fin-form-group" style="margin-bottom:0;">
                   <label class="fin-field-label">Accommodation Allowance (AED)</label>
-                  <input type="number" step="0.01" class="fin-form-input" id="cert-acc-salary" name="accommodation_allowance" value="${cert.accommodation_allowance || 5500}" oninput="window.finApp.calcCertTotalSalary()" style="font-weight:700; color:#f8fafc;">
+                  <input type="number" step="0.01" class="fin-form-input" id="cert-acc-salary" name="accommodation_allowance" value="${Number(cert.accommodation_allowance) || 0}" oninput="window.finApp.calcCertTotalSalary()" style="font-weight:700; color:#f8fafc;">
                 </div>
                 <div class="fin-form-group" style="margin-bottom:0;">
                   <label class="fin-field-label" style="color:#10b981; font-weight:800;">Total Monthly Salary (AED)</label>
-                  <input type="number" step="0.01" class="fin-form-input" id="cert-total-salary" name="total_salary" value="${cert.total_salary || 15000}" readonly style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.4); font-weight:800; font-size:1.05rem; color:#10b981;">
+                  <input type="number" step="0.01" class="fin-form-input" id="cert-total-salary" name="total_salary" value="${Number(cert.total_salary) || 0}" readonly style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.4); font-weight:800; font-size:1.05rem; color:#10b981;">
                 </div>
               </div>
             </div>
@@ -6761,7 +6763,7 @@ export function registerPayrollModules(FinanceApp) {
                   </td>
                   <td style="font-family:monospace; color:#cbd5e1;">${escapeHtml(c.passport_no || '')}</td>
                   <td style="text-align:right; font-weight:800; color:#10b981;">
-                    ${this.formatCurrency(c.total_salary || 15000, c.currency || 'AED')}
+                    ${this.formatCurrency(Number(c.total_salary) || 0, c.currency || 'AED')}
                   </td>
                   <td style="text-align:center;">
                     <span style="display:inline-block; padding:3px 9px; border-radius:12px; font-size:0.72rem; font-weight:700; color:#10b981; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3);">
@@ -6835,9 +6837,9 @@ export function registerPayrollModules(FinanceApp) {
 
     loa.reference_no = loa.ref_no || loa.loa_no || 'RG/HC/LOA/2026/11047';
 
-    const basicVal = Number(loa.basic_salary) || 1100;
-    const foodVal = Number(loa.food_allowance) || 200;
-    const otVal = Number(loa.overtime_amount) || 200;
+    const basicVal = Number(loa.basic_salary) || 0;
+    const foodVal = Number(loa.food_allowance) || 0;
+    const otVal = Number(loa.overtime_amount) || 0;
     const grandTotalVal = basicVal + foodVal + otVal;
     const curr = loa.currency || 'AED';
 
