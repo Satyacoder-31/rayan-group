@@ -4732,7 +4732,7 @@ export function registerPayrollModules(FinanceApp) {
     const slipSrcType = String(slip.payout_source_type || slip.payment_source_type || '').toLowerCase();
     const bankNameLower = String(slip.bank_name || '').toLowerCase().trim();
     const payMethodLower = String(slip.pay_method || '').toLowerCase();
-    const payMethodDisplay = (slipSrcType === 'bank' && bankNameLower && slip.pay_method && !payMethodLower.includes(bankNameLower.split(' ')[0]))
+    const payMethodDisplay = (slipSrcType === 'bank' && bankNameLower && slip.pay_method && !payMethodLower.includes(bankNameLower))
       ? `${slip.bank_name} (Wire)`
       : (slip.pay_method || 'AED RAYAN GROUP Host To Host');
     const modalHtml = `
