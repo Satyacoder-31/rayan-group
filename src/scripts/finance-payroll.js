@@ -3505,23 +3505,8 @@ export function registerPayrollModules(FinanceApp) {
 
                 <div class="fin-form-group" style="margin-bottom:0;">
                   <label class="fin-field-label">Payroll Period Month <span style="color:#ef4444;">*</span></label>
-                  <div style="display:flex; gap:0.5rem;">
-                    <select name="month_period_select" id="fin-rec-month-select" class="fin-form-select" onchange="window.finApp.onRecordMonthSelectChange(this.value)" style="background:#0f172a;">
-                      ${PAYROLL_PERIODS.map(p => `
-                        <option value="${escapeHtml(p.full)}" ${(targetMonth === p.full || targetMonth === p.short || targetMonth === p.key) ? 'selected' : ''}>
-                          ${escapeHtml(p.full)} (${escapeHtml(p.short)})
-                        </option>
-                      `).join('')}
-                      <option value="custom">Custom Month...</option>
-                    </select>
-                    <input type="text" name="month_year" id="fin-rec-month-input" class="fin-form-input" style="display:none; width:120px;" placeholder="e.g. May 2026" value="${escapeHtml(targetMonth)}">
-                  </div>
-                  <!-- Quick Month Buttons -->
-                  <div style="display:flex; gap:0.35rem; margin-top:0.4rem;">
-                    <button type="button" class="fin-doc-pill-btn" style="padding:2px 7px; font-size:0.7rem;" onclick="window.finApp.setRecordMonth('June 2026')">June 2026</button>
-                    <button type="button" class="fin-doc-pill-btn" style="padding:2px 7px; font-size:0.7rem;" onclick="window.finApp.setRecordMonth('May 2026')">May 2026</button>
-                    <button type="button" class="fin-doc-pill-btn" style="padding:2px 7px; font-size:0.7rem;" onclick="window.finApp.setRecordMonth('April 2026')">April 2026</button>
-                  </div>
+                  <input type="text" name="month_year" id="fin-rec-month-input" class="fin-form-input" placeholder="e.g. May 2026" value="${escapeHtml(targetMonth)}" style="font-weight:700;">
+                  <div style="font-size:0.68rem; color:#64748b; margin-top:4px;">Type any month directly (e.g. June 2026, Nov-26)</div>
                 </div>
 
                 <div class="fin-form-group" style="margin-bottom:0;">
