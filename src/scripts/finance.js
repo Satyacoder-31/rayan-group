@@ -1411,9 +1411,10 @@ class FinanceApp {
       }
     });
 
-    // Purge fake CN-REC-018, fake payment-out vouchers, and fake test bills
+    // Purge the fake payment-out vouchers, and fake test bills (CN number-based purge removed
+    // so legitimately renumbered credit notes are never deleted)
     if (this.db.credit_notes) {
-      this.db.credit_notes = this.db.credit_notes.filter(c => c.id !== 'cn-1793512121832' && c.credit_note_no !== 'CN-REC-018' && (c.invoice_no || '') !== 'REC-RG-INV-44008');
+      this.db.credit_notes = this.db.credit_notes.filter(c => c.id !== 'cn-1793512121832' && (c.invoice_no || '') !== 'REC-RG-INV-44008');
     }
     if (this.db.vendor_payments) {
       this.db.vendor_payments = this.db.vendor_payments.filter(p => !['pay-1793985851677', 'pay-1793980815744'].includes(p.id));
@@ -1501,7 +1502,7 @@ class FinanceApp {
       }
     }
     if (this.db.credit_notes) {
-      this.db.credit_notes = this.db.credit_notes.filter(c => c.credit_note_no !== 'CN-REC-015' && c.id !== 'cn-1793555201785');
+      this.db.credit_notes = this.db.credit_notes.filter(c => c.id !== 'cn-1793555201785');
     }
     const bill1007 = (this.db.purchase_bills || []).find(b => b.bill_no === 'BILL-REC-1007' || b.id === 'bill-1793987304049');
     if (bill1007) {
@@ -2015,7 +2016,7 @@ class FinanceApp {
       });
     }
 
-    // 2. Auto-align credit notes with continuous chronological serial sequence (No year: CN-REC-001 to CN-REC-025)
+    // 2. Auto-align credit notes with CONTINUOUS chronological serial sequence (CN-REC-001 to CN-REC-022, no gaps)
     const canonicalCnMap = {
       'cn-1793469085069': { no: 'CN-REC-001', date: '2023-02-26' },
       'cn-1793469103087': { no: 'CN-REC-002', date: '2023-03-12' },
@@ -2024,23 +2025,21 @@ class FinanceApp {
       'cn-1793470427362': { no: 'CN-REC-005', date: '2023-09-04' },
       'cn-1793469117238': { no: 'CN-REC-006', date: '2024-03-15' },
       'cn-1793471514325': { no: 'CN-REC-007', date: '2024-03-19' },
-      'cn-1793507654484': { no: 'CN-REC-008', date: '2024-05-01' },
-      'cn-1793507678569': { no: 'CN-REC-009', date: '2024-05-04' },
-      'cn-1793508062030': { no: 'CN-REC-010', date: '2024-05-06' },
-      'cn-1793508484416': { no: 'CN-REC-011', date: '2024-05-11' },
-      'cn-1793508603092': { no: 'CN-REC-012', date: '2024-06-06' },
-      'cn-1793510889507': { no: 'CN-REC-013', date: '2024-06-16' },
-      'cn-1793509397983': { no: 'CN-REC-014', date: '2024-10-10' },
-      'cn-1793555201785': { no: 'CN-REC-015', date: '2025-06-15' },
-      'cn-1793511081739': { no: 'CN-REC-016', date: '2025-08-18' },
-      'cn-1793511132931': { no: 'CN-REC-017', date: '2025-08-19' },
-      'cn-1793511975271': { no: 'CN-REC-019', date: '2025-11-26' },
-      'cn-1793512002192': { no: 'CN-REC-020', date: '2025-11-26' },
-      'cn-1793555759783': { no: 'CN-REC-021', date: '2026-02-15' },
-      'cn-1793640088617': { no: 'CN-REC-022', date: '2026-08-26' },
-      'cn-1793559377825': { no: 'CN-REC-023', date: '2026-09-08' },
-      'cn-1793598612346': { no: 'CN-REC-024', date: '2026-10-01' },
-      'cn-1793598632285': { no: 'CN-REC-025', date: '2026-10-13' }
+      'cn-1793508062030': { no: 'CN-REC-008', date: '2024-05-06' },
+      'cn-1793508484416': { no: 'CN-REC-009', date: '2024-05-11' },
+      'cn-1793508603092': { no: 'CN-REC-010', date: '2024-06-06' },
+      'cn-1793510889507': { no: 'CN-REC-011', date: '2024-06-16' },
+      'cn-1793509397983': { no: 'CN-REC-012', date: '2024-10-10' },
+      'cn-1793511132931': { no: 'CN-REC-013', date: '2025-08-19' },
+      'cn-1793511975271': { no: 'CN-REC-014', date: '2025-11-26' },
+      'cn-1793512002192': { no: 'CN-REC-015', date: '2025-11-26' },
+      'cn-1793555759783': { no: 'CN-REC-016', date: '2026-02-15' },
+      'cn-1793640088617': { no: 'CN-REC-017', date: '2026-08-26' },
+      'cn-1793559377825': { no: 'CN-REC-018', date: '2026-09-08' },
+      'cn-1793598612346': { no: 'CN-REC-019', date: '2026-10-01' },
+      'cn-1793598632285': { no: 'CN-REC-020', date: '2026-10-13' },
+      'cn-1794684715318': { no: 'CN-REC-021', date: '2026-11-25' },
+      'cn-1794836880407': { no: 'CN-REC-022', date: '2026-11-25' }
     };
     (this.db.credit_notes || []).forEach(cn => {
       if (canonicalCnMap[cn.id]) {
@@ -2626,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v246';
+    const CURRENT_DB_VERSION = 'v2026_clean_v247';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
