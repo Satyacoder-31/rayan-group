@@ -2626,7 +2626,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v244';
+    const CURRENT_DB_VERSION = 'v2026_clean_v245';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -32684,10 +32684,16 @@ Scope of Work & Technical Execution:
       const dueEl = document.getElementById('edit-inv-due-date');
       if (!dateEl || !termsEl || !dueEl || !dateEl.value) return;
       const terms = Number(termsEl.value) || 0;
-      const dt = new Date(dateEl.value + 'T00:00:00');
+      const parts = String(dateEl.value).split('-');
+      if (parts.length < 3) return;
+      // Pure local-date arithmetic (avoid UTC toISOString shifts)
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
       if (isNaN(dt.getTime())) return;
       dt.setDate(dt.getDate() + terms);
-      dueEl.value = dt.toISOString().split('T')[0];
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      dueEl.value = `${y}-${m}-${d}`;
     };
     const editDateEl = document.getElementById('edit-inv-date');
     const editTermsEl = document.getElementById('edit-inv-terms');
