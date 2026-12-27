@@ -4726,6 +4726,15 @@ export function registerPayrollModules(FinanceApp) {
     const netVal = Number(slip.net_pay) || (totEarnVal - totDedVal);
 
     const slipDocNo = slip.slip_no || slip.emp_id || 'Pay-Slip';
+    // Pay Method must match the slip's actual receiving bank. Legacy slips stored the
+    // employee-profile default (e.g. "ADCB (Wire)") even when the slip bank was edited
+    // to a different bank (e.g. "M BANK") — derive from bank_name when they conflict.
+    const slipSrcType = String(slip.payout_source_type || slip.payment_source_type || '').toLowerCase();
+    const bankNameLower = String(slip.bank_name || '').toLowerCase().trim();
+    const payMethodLower = String(slip.pay_method || '').toLowerCase();
+    const payMethodDisplay = (slipSrcType === 'bank' && bankNameLower && slip.pay_method && !payMethodLower.includes(bankNameLower.split(' ')[0]))
+      ? `${slip.bank_name} (Wire)`
+      : (slip.pay_method || 'AED RAYAN GROUP Host To Host');
     const modalHtml = `
       <div class="fin-doc-modal-backdrop" id="fin-doc-print-modal" data-doc-no="${escapeHtml(slipDocNo)}" data-doc-type="Employee Pay Slip">
         <style>
@@ -5016,7 +5025,7 @@ export function registerPayrollModules(FinanceApp) {
                     <tr>
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Pay Method</td>
                       <td style="padding:4px 8px; font-weight:700; color:#111827;">
-                        <span contenteditable="true" spellcheck="false" data-ps-field="pay_method" title="Click to edit">${escapeHtml(slip.pay_method || 'AED RAYAN GROUP Host To Host')}</span>
+                        <span contenteditable="true" spellcheck="false" data-ps-field="pay_method" title="Click to edit">${escapeHtml(payMethodDisplay)}</span>
                       </td>
                       <td style="padding:4px 8px; font-weight:600; color:#475569; background:#f8fafc;">Transferred Amount</td>
                       <td style="padding:4px 8px; font-weight:800; color:#15803d; font-size:0.80rem; text-align:right;">
@@ -5044,7 +5053,7 @@ export function registerPayrollModules(FinanceApp) {
                     </tr>
                   </thead>
                   <tbody>
-                    ${(slip.breakdown_items && slip.breakdown_items.length > 0) ? slip.breakdown_items.map(item => `
+                    ${(slip.breakdown_items || []).filter(it => (Number(it.amount) || 0) > 0.005).map(item => `
                       <tr style="border-bottom:1px solid #e2e8f0;">
                         <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${escapeHtml(item.date || '10/07/2026')}</span></td>
                         <td style="padding:4px 8px; font-weight:600; color:#111827;"><span contenteditable="true" spellcheck="false">${escapeHtml(item.element_name || '')}</span></td>
@@ -5053,33 +5062,17 @@ export function registerPayrollModules(FinanceApp) {
                         <td style="padding:4px 8px; text-align:center; color:#64748b;"><span contenteditable="true" spellcheck="false">${escapeHtml(item.hrs || '')}</span></td>
                         <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false">${formatMoney(item.amount, curr)}</span></td>
                       </tr>
-                    `).join('') : `
+                    `).join('')}
+                    ${!((slip.breakdown_items || []).some(it => (Number(it.amount) || 0) > 0.005)) ? `
                       <tr style="border-bottom:1px solid #e2e8f0;">
-                        <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">10/07/2026</span></td>
+                        <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${escapeHtml(slip.payment_date || slip.printed_date || '')}</span></td>
                         <td style="padding:4px 8px; font-weight:600; color:#111827;"><span contenteditable="true" spellcheck="false">Basic Salary</span></td>
                         <td style="padding:4px 8px; color:#475569;"><span contenteditable="true" spellcheck="false">Standard Earnings</span></td>
-                        <td style="padding:4px 8px;"><span contenteditable="true" spellcheck="false">Standard Basic Monthly</span></td>
+                        <td style="padding:4px 8px;"><span contenteditable="true" spellcheck="false">Standard Monthly Pay</span></td>
                         <td style="padding:4px 8px; text-align:center;"></td>
-                        <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false">${formatMoney(basicVal, curr)}</span></td>
+                        <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false">${formatMoney(netVal, curr)}</span></td>
                       </tr>
-                      <tr style="border-bottom:1px solid #e2e8f0;">
-                        <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">10/07/2026</span></td>
-                        <td style="padding:4px 8px; font-weight:600; color:#111827;"><span contenteditable="true" spellcheck="false">Accommodation Allowance</span></td>
-                        <td style="padding:4px 8px; color:#475569;"><span contenteditable="true" spellcheck="false">Standard Earnings</span></td>
-                        <td style="padding:4px 8px;"><span contenteditable="true" spellcheck="false">Housing Allowance</span></td>
-                        <td style="padding:4px 8px; text-align:center;"></td>
-                        <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false">${formatMoney(accVal, curr)}</span></td>
-                      </tr>
-                      ${consVal > 0 ? `
-                      <tr style="border-bottom:1px solid #e2e8f0;">
-                        <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">10/07/2026</span></td>
-                        <td style="padding:4px 8px; font-weight:600; color:#111827;"><span contenteditable="true" spellcheck="false">Consolidated Allowance</span></td>
-                        <td style="padding:4px 8px; color:#475569;"><span contenteditable="true" spellcheck="false">Standard Earnings</span></td>
-                        <td style="padding:4px 8px;"><span contenteditable="true" spellcheck="false">Site Transport &amp; Perks</span></td>
-                        <td style="padding:4px 8px; text-align:center;"></td>
-                        <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false">${formatMoney(consVal, curr)}</span></td>
-                      </tr>
-                      ` : ''}
+                    ` : ''}
                       ${(Number(slip.transport_allowance) || 0) > 0 ? `
                       <tr style="border-bottom:1px solid #e2e8f0;">
                         <td style="padding:4px 8px; color:#64748b;"><span contenteditable="true" spellcheck="false">${escapeHtml(slip.payment_date || '10/07/2026')}</span></td>
@@ -5110,7 +5103,6 @@ export function registerPayrollModules(FinanceApp) {
                         <td style="padding:4px 8px; text-align:right; font-weight:700; color:#111827;"><span contenteditable="true" spellcheck="false">${formatMoney(otVal, curr)}</span></td>
                       </tr>
                       ` : ''}
-                    `}
                   </tbody>
                 </table>
               </div>
