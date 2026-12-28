@@ -12123,6 +12123,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $sanc = floatval($exL['sanctioned_limit'] ?? 0);
                         $out = floatval($exL['outstanding_balance'] ?? 0);
                         $exL['available_limit'] = max(0, $sanc - $out);
+                        // Targeted MySQL write so the updated facility balance shows immediately
+                        // (otherwise the stale finance_loan_accounts row masks it on get_state until next sync_full)
+                        if ($pdo) {
+                            try {
+                                $stmtL = $pdo->prepare("REPLACE INTO finance_loan_accounts (id, company_id, facility_name, lender, sanctioned_limit, outstanding_balance, available_limit, currency, facility_type, tenure, data_json, updated_at) VALUES (:id, :company_id, :facility_name, :lender, :sanctioned_limit, :outstanding_balance, :available_limit, :currency, :facility_type, :tenure, :data_json, NOW())");
+                                $stmtL->execute([
+                                    ':id' => $exL['id'],
+                                    ':company_id' => $exL['company_id'] ?? 'rayan-corp-uae',
+                                    ':facility_name' => $exL['facility_name'] ?? '',
+                                    ':lender' => $exL['lender'] ?? '',
+                                    ':sanctioned_limit' => $sanc,
+                                    ':outstanding_balance' => $out,
+                                    ':available_limit' => floatval($exL['available_limit'] ?? 0),
+                                    ':currency' => $exL['currency'] ?? 'AED',
+                                    ':facility_type' => $exL['facility_type'] ?? '',
+                                    ':tenure' => $exL['tenure'] ?? '',
+                                    ':data_json' => json_encode($exL, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                                ]);
+                            } catch (Exception $e) {}
+                        }
                         break;
                     }
                 }
@@ -12156,6 +12176,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!isset($db['loan_transactions']) || !is_array($db['loan_transactions'])) $db['loan_transactions'] = [];
                 array_unshift($db['loan_transactions'], $lt);
 
+                // Targeted MySQL write so the transaction row persists in the relational table too
+                if ($pdo) {
+                    try {
+                        $stmtLt = $pdo->prepare("REPLACE INTO finance_loan_transactions (id, company_id, facility_id, facility_name, type, amount, currency, transaction_date, reference_no, notes, data_json, updated_at) VALUES (:id, :company_id, :facility_id, :facility_name, :type, :amount, :currency, :transaction_date, :reference_no, :notes, :data_json, NOW())");
+                        $stmtLt->execute([
+                            ':id' => $lt['id'],
+                            ':company_id' => $lt['company_id'] ?? 'rayan-corp-uae',
+                            ':facility_id' => $lt['facility_id'] ?? '',
+                            ':facility_name' => $lt['facility_name'] ?? '',
+                            ':type' => $lt['type'] ?? '',
+                            ':amount' => floatval($lt['amount'] ?? 0),
+                            ':currency' => $lt['currency'] ?? 'AED',
+                            ':transaction_date' => $lt['transaction_date'] ?? ($lt['date'] ?? date('Y-m-d')),
+                            ':reference_no' => $lt['reference_no'] ?? '',
+                            ':notes' => $lt['notes'] ?? '',
+                            ':data_json' => json_encode($lt, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                        ]);
+                    } catch (Exception $e) {}
+                }
+
                 $facId = $lt['facility_id'] ?? '';
                 $amt = floatval($lt['amount'] ?? 0);
                 $tType = $lt['type'] ?? 'repayment';
@@ -12168,6 +12208,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 $lf['outstanding_balance'] = max(0, floatval($lf['outstanding_balance'] ?? 0) - $amt);
                             }
                             $lf['available_limit'] = max(0, floatval($lf['sanctioned_limit'] ?? 0) - floatval($lf['outstanding_balance'] ?? 0));
+                            // Targeted MySQL write so the new outstanding shows immediately
+                            // (otherwise the stale finance_loan_accounts row masks it on get_state until next sync_full)
+                            if ($pdo) {
+                                try {
+                                    $stmtLf = $pdo->prepare("REPLACE INTO finance_loan_accounts (id, company_id, facility_name, lender, sanctioned_limit, outstanding_balance, available_limit, currency, facility_type, tenure, data_json, updated_at) VALUES (:id, :company_id, :facility_name, :lender, :sanctioned_limit, :outstanding_balance, :available_limit, :currency, :facility_type, :tenure, :data_json, NOW())");
+                                    $stmtLf->execute([
+                                        ':id' => $lf['id'],
+                                        ':company_id' => $lf['company_id'] ?? 'rayan-corp-uae',
+                                        ':facility_name' => $lf['facility_name'] ?? '',
+                                        ':lender' => $lf['lender'] ?? '',
+                                        ':sanctioned_limit' => floatval($lf['sanctioned_limit'] ?? 0),
+                                        ':outstanding_balance' => floatval($lf['outstanding_balance'] ?? 0),
+                                        ':available_limit' => floatval($lf['available_limit'] ?? 0),
+                                        ':currency' => $lf['currency'] ?? 'AED',
+                                        ':facility_type' => $lf['facility_type'] ?? '',
+                                        ':tenure' => $lf['tenure'] ?? '',
+                                        ':data_json' => json_encode($lf, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                                    ]);
+                                } catch (Exception $e) {}
+                            }
                             break;
                         }
                     }
