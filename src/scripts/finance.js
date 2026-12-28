@@ -2638,7 +2638,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v263';
+    const CURRENT_DB_VERSION = 'v2026_clean_v264';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -9924,10 +9924,24 @@ class FinanceApp {
       }
     });
 
-    const totalInward = rcpOnline + rcpCheque + extraBankInward;
+    // Owner's Funds (Director's Current Account) injections / withdrawals move real money in or out of ADCB
+    let ownerFundsIn = 0, ownerFundsOut = 0;
+    (this.db?.loan_transactions || []).forEach(lt => {
+      if ((lt.company_id || 'rayan-corp-uae') !== this.activeCompanyId) return;
+      if ((lt.facility_id || '') !== 'loan-dir-current-act') return;
+      const ltAmt = Number(lt.amount) || 0;
+      if (ltAmt <= 0) return;
+      const ltNotes = String(lt.notes || '').toLowerCase();
+      const destBank = (this.db?.bank_accounts || []).find(b => b.bank_name && ltNotes.includes(String(b.bank_name).toLowerCase()));
+      if (destBank && destBank.id === 'bank-adcb-uae') {
+        if (lt.type === 'drawdown') ownerFundsIn += ltAmt; else ownerFundsOut += ltAmt;
+      }
+    });
+
+    const totalInward = rcpOnline + rcpCheque + extraBankInward + ownerFundsIn;
     const totalOnlineInward = rcpOnline;
     const totalChequeInward = rcpCheque;
-    const totalTreasury = Math.max(0, Math.round((totalInward - totalOutward) * 100) / 100);
+    const totalTreasury = Math.max(0, Math.round((totalInward - totalOutward - ownerFundsOut) * 100) / 100);
 
     const adcb = banks.find(b => b.id === 'bank-adcb-uae');
     if (adcb) {
