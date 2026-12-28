@@ -2515,6 +2515,19 @@ class FinanceApp {
             bankOut += (Number(t.amount) || 0);
           }
         });
+        // Owner's Funds (Director's Current Account) injections / withdrawals move real money in or out of ADCB
+        // (the destination account is named in the transaction notes, e.g. "Owner's Funds Injection to Abu Dhabi Commercial Bank (ADCB)")
+        (this.db.loan_transactions || []).forEach(lt => {
+          if ((lt.company_id || 'rayan-corp-uae') !== 'rayan-corp-uae') return;
+          if ((lt.facility_id || '') !== 'loan-dir-current-act') return;
+          const ltAmt = (Number(lt.amount) || 0);
+          if (ltAmt <= 0) return;
+          const ltNotes = String(lt.notes || '').toLowerCase();
+          const destBank = (this.db.bank_accounts || []).find(b => b.bank_name && ltNotes.includes(String(b.bank_name).toLowerCase()));
+          if (destBank && destBank.id === 'bank-adcb-uae') {
+            if (lt.type === 'drawdown') bankIn += ltAmt; else bankOut += ltAmt;
+          }
+        });
         const calcBal = Math.max(0, Math.round((bankIn - bankOut) * 100) / 100);
         adcb.balance = calcBal.toFixed(2);
       }
@@ -2625,7 +2638,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v262';
+    const CURRENT_DB_VERSION = 'v2026_clean_v263';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
