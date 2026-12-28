@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v259';
+    const CURRENT_DB_VERSION = 'v2026_clean_v260';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -13031,7 +13031,10 @@ class FinanceApp {
     let pendingDue = isManual ? Math.max(0, invoiced - credited - collected) : Math.max(0, Math.round(autoPendingDue * 100) / 100);
 
     const contractVal = Number(prj.contract_value) || 0;
-    if (contractVal > 0 && !isManual) {
+    if (contractVal > 0 && !isManual && invoiced <= contractVal + 10.0) {
+      // Override only applies while total billing is within the contract value.
+      // When invoiced exceeds the contract (variation orders / over-billing), the
+      // invoice balance_due sum is authoritative and must not be overridden.
       if (credited > 0.01) {
         // Credit notes issued on this project: pending = contract less collected less credited
         // (e.g. fully credited balance must show 0, never contract - collected)
