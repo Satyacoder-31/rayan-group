@@ -2774,6 +2774,27 @@ function recalculateAllFinanceBalances(&$data) {
             }
             unset($vItem);
         }
+        // Owner's Funds (Director's Current Account) entries directed at a cash vault also move real money
+        if (!empty($data['loan_transactions']) && is_array($data['loan_transactions'])) {
+            foreach ($data['loan_transactions'] as $ltV) {
+                if (($ltV['company_id'] ?? 'rayan-corp-uae') !== 'rayan-corp-uae') continue;
+                if (($ltV['facility_id'] ?? '') !== 'loan-dir-current-act') continue;
+                $ltVAmt = floatval($ltV['amount'] ?? 0);
+                if ($ltVAmt <= 0) continue;
+                $ltVNotes = strtolower(trim($ltV['notes'] ?? ''));
+                foreach ($data['cash_in_hand'] as $cihScan) {
+                    $rn = strtolower(trim($cihScan['register_name'] ?? ''));
+                    if ($rn !== '' && strpos($ltVNotes, $rn) !== false) {
+                        $vid = $cihScan['id'] ?? '';
+                        if (isset($vaultMap[$vid])) {
+                            $vaultMap[$vid] += (($ltV['type'] ?? '') === 'drawdown') ? $ltVAmt : -$ltVAmt;
+                        }
+                        break;
+                    }
+                }
+            }
+            unset($ltV);
+        }
         foreach ($data['cash_in_hand'] as &$cih) {
             $regId = $cih['id'] ?? '';
             if ($regId === 'cash-mw5esv3w' || !empty($vaultHasVouchers[$regId])) {
@@ -2811,6 +2832,33 @@ function recalculateAllFinanceBalances(&$data) {
                     $bankOutward += floatval($t['amount'] ?? 0);
                 }
             }
+        }
+        // Owner's Funds (Director's Current Account) injections / withdrawals move real money in or out of ADCB
+        // (the destination account is named in the transaction notes, e.g. "Owner's Funds Injection to Abu Dhabi Commercial Bank (ADCB)")
+        if (!empty($data['loan_transactions']) && is_array($data['loan_transactions'])) {
+            foreach ($data['loan_transactions'] as $ltOf) {
+                if (($ltOf['company_id'] ?? 'rayan-corp-uae') !== 'rayan-corp-uae') continue;
+                if (($ltOf['facility_id'] ?? '') !== 'loan-dir-current-act') continue;
+                $ltAmt = floatval($ltOf['amount'] ?? 0);
+                if ($ltAmt <= 0) continue;
+                $ltNotes = strtolower(trim($ltOf['notes'] ?? ''));
+                if (!empty($data['bank_accounts']) && is_array($data['bank_accounts'])) {
+                    foreach ($data['bank_accounts'] as $baScan) {
+                        $bn = strtolower(trim($baScan['bank_name'] ?? ''));
+                        if ($bn !== '' && strpos($ltNotes, $bn) !== false) {
+                            if (($baScan['id'] ?? '') === 'bank-adcb-uae') {
+                                if (($ltOf['type'] ?? '') === 'drawdown') {
+                                    $bankInward += $ltAmt;
+                                } else {
+                                    $bankOutward += $ltAmt;
+                                }
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            unset($ltOf);
         }
         $netAdcb = max(0.0, round($bankInward - $bankOutward, 2));
         foreach ($data['bank_accounts'] as &$ba) {
