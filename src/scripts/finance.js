@@ -2625,7 +2625,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v258';
+    const CURRENT_DB_VERSION = 'v2026_clean_v259';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -22321,6 +22321,12 @@ class FinanceApp {
 
     const cust = (this.db?.customers || []).find(c => c.id === prj.client_id || (c.name && prj.client_name && c.name.toLowerCase() === prj.client_name.toLowerCase()) || (c.name && prj.client && c.name.toLowerCase() === prj.client.toLowerCase()));
 
+    // Billing register must read in invoice serial order (REC-RG-INV-44002 → 44016…)
+    ledger.prjInvoices = [...ledger.prjInvoices].sort((a, b) =>
+      this.extractSerialNum(a.invoice_no || a.id) - this.extractSerialNum(b.invoice_no || b.id));
+    ledger.prjCreditNotes = [...(ledger.prjCreditNotes || [])].sort((a, b) =>
+      this.extractSerialNum(a.credit_note_no || a.id) - this.extractSerialNum(b.credit_note_no || b.id));
+
     const modalHtml = `
       <div class="fin-doc-modal-backdrop" id="fin-doc-print-modal">
         <div class="fin-doc-toolbar">
@@ -22844,6 +22850,12 @@ class FinanceApp {
     const statusBadgeColor = isClosed ? '#64748b' : (normStatus === 'on hold' ? '#f59e0b' : '#16a34a');
 
     const cust = (this.db?.customers || []).find(c => c.id === prj.client_id || (c.name && prj.client_name && c.name.toLowerCase() === prj.client_name.toLowerCase()) || (c.name && prj.client && c.name.toLowerCase() === prj.client.toLowerCase()));
+
+    // Billing register must read in invoice serial order (REC-RG-INV-44002 → 44016…)
+    ledger.prjInvoices = [...ledger.prjInvoices].sort((a, b) =>
+      this.extractSerialNum(a.invoice_no || a.id) - this.extractSerialNum(b.invoice_no || b.id));
+    ledger.prjCreditNotes = [...(ledger.prjCreditNotes || [])].sort((a, b) =>
+      this.extractSerialNum(a.credit_note_no || a.id) - this.extractSerialNum(b.credit_note_no || b.id));
 
     const modalHtml = `
       <div class="fin-doc-modal-backdrop" id="fin-doc-print-modal">
