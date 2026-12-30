@@ -2638,7 +2638,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v264';
+    const CURRENT_DB_VERSION = 'v2026_clean_v265';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -13044,7 +13044,9 @@ class FinanceApp {
 
     const isManual = prj.manual_financials === true;
     const invoiced = isManual ? Number(prj.manual_invoiced ?? prj.contract_value ?? 0) : autoInvoiced;
-    const credited = isManual ? Number(prj.manual_credited ?? 0) : autoCredited;
+    // Manual P&L: fall back to the auto-detected credit notes total when manual_credited was never set,
+    // so the SOA "Total Credit Notes Deducted" always matches the listed credit notes.
+    const credited = isManual ? Number(prj.manual_credited ?? autoCreditedFromNotes) : autoCredited;
     const netInvoiced = Math.max(0, Math.round((invoiced - credited) * 100) / 100);
     const collected = isManual ? Number(prj.manual_collected ?? prj.contract_value ?? 0) : autoCollected;
 
@@ -13092,10 +13094,7 @@ class FinanceApp {
     }
     const netProfit = isManual ? (prj.manual_profit !== undefined ? Number(prj.manual_profit) : Math.round((effNetInvoiced - totalCost) * 100) / 100) : Math.round((effNetInvoiced - totalCost) * 100) / 100;
     const profitMargin = effNetInvoiced > 0 ? ((netProfit / effNetInvoiced) * 100).toFixed(1) : (prj.manual_margin ? Number(prj.manual_margin).toFixed(1) : '0.0');
-    let cashPosition = Math.round((collected - (autoBillsPaid + siteExpenses + autoSalariesCost)) * 100) / 100;
-    if (prj.code === 'PRJ-REC-102-CHIP-2025' || prj.id === 'prj-mw3rnn9m') {
-      cashPosition = -410.83;
-    }
+    const cashPosition = Math.round((collected - (autoBillsPaid + siteExpenses + autoSalariesCost)) * 100) / 100;
 
     return {
       prj,
