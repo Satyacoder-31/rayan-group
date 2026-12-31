@@ -4495,7 +4495,7 @@ body.fin-doc-open .fin-app-wrapper {
     outline: none !important;
     border-radius: 0 !important;
     margin: 0 auto !important;
-    padding: 7mm 11mm 5mm 11mm !important;
+    padding: 4mm 11mm 5mm 11mm !important;
     width: 100% !important;
     min-width: 100% !important;
     max-width: 100% !important;
@@ -4514,6 +4514,23 @@ body.fin-doc-open .fin-app-wrapper {
     break-inside: auto !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  /* Print ONLY the open document modal (hide the surrounding app) */
+  body:has(.fin-doc-modal-backdrop) #main-content > *:not(#finance-portal-root),
+  body:has(.fin-doc-modal-backdrop) #finance-portal-root > *:not(#fin-modal-container),
+  body:has(.fin-doc-modal-backdrop) #fin-modal-container > *:not(.fin-doc-modal-backdrop),
+  body:has(.fin-doc-modal-backdrop) > *:not(#main-content):not(#fin-modal-container):not(script):not(style):not(link),
+  body > #custom-cursor,
+  body > #cursor-dot,
+  body > #fin-floating-scrollbar {
+    display: none !important;
+  }
+
+  /* Page margins: gives pages 2+ breathing room (fully honoured when print Margins = Default) */
+  @page {
+    margin-top: 10mm;
+    margin-bottom: 10mm;
   }
 
   .fin-document-paper,

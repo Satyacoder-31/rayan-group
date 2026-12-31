@@ -2638,7 +2638,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v266';
+    const CURRENT_DB_VERSION = 'v2026_clean_v267';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -21802,6 +21802,7 @@ class FinanceApp {
       const invPaid = (inv.amount_paid && inv.amount_paid > 0.02) ? Number(inv.amount_paid) : 0;
       const invDue = (inv.balance_due && inv.balance_due > 0.02) ? Number(inv.balance_due) : 0;
       const st = String(inv.status || 'unpaid').toLowerCase();
+      const stShort = { paid: 'PAID', unpaid: 'UNPAID', partially_paid: 'PARTIAL PAID', credited: 'CREDITED', partially_credited: 'PARTIALLY Cr.', partially_debited: 'PARTIAL DN' }[st] || String(inv.status || 'unpaid').replace(/_/g, ' ').toUpperCase();
       const badgeBg = st === 'paid'
         ? 'background:#ecfdf5; color:#059669; border:1px solid rgba(5,150,105,0.25);'
         : (st === 'partially_paid'
@@ -21814,7 +21815,7 @@ class FinanceApp {
                                 <td style="padding:4px; color:#64748b; white-space:nowrap; font-size:0.63rem;">${this.formatDate(inv.invoice_date || inv.date)}</td>
                                 <td style="padding:4px; color:#0f172a; white-space:nowrap;">
                                   <span style="font-size:0.65rem; font-weight:700; color:#0f172a; white-space:nowrap; letter-spacing:-0.01em; display:inline-block;">${inv.invoice_no}</span>
-                                  <span style="font-size:0.55rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 3.5px; border-radius:3px; margin-left:3px; vertical-align:middle; white-space:nowrap; ${badgeBg}">${inv.status}</span>
+                                  <span style="font-size:0.55rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 3.5px; border-radius:3px; margin-left:3px; vertical-align:middle; white-space:nowrap; ${badgeBg}">${stShort}</span>
                                 </td>
                                 <td style="padding:4px; color:#334155; word-break:break-word; font-size:0.64rem; line-height:1.25;">
                                   ${inv.project_name || inv.notes || 'Commercial Contracting &amp; Fit-Out Services'}
@@ -22221,6 +22222,7 @@ class FinanceApp {
       const invPaid = (inv.amount_paid && inv.amount_paid > 0.02) ? Number(inv.amount_paid) : 0;
       const invDue = (inv.balance_due && inv.balance_due > 0.02) ? Number(inv.balance_due) : 0;
       const st = String(inv.status || 'unpaid').toLowerCase();
+      const stShort = { paid: 'PAID', unpaid: 'UNPAID', partially_paid: 'PARTIAL PAID', credited: 'CREDITED', partially_credited: 'PARTIALLY Cr.', partially_debited: 'PARTIAL DN' }[st] || String(inv.status || 'unpaid').replace(/_/g, ' ').toUpperCase();
       const badgeBg = st === 'paid'
         ? 'background:#ecfdf5; color:#059669; border:1px solid rgba(5,150,105,0.25);'
         : (st === 'partially_paid'
@@ -22233,7 +22235,7 @@ class FinanceApp {
                           <td style="padding:6px; color:#64748b; white-space:nowrap;">${this.formatDate(inv.invoice_date || inv.date)}</td>
                           <td style="padding:6px 4px; color:#0f172a; white-space:nowrap;">
                             <span style="font-size:0.69rem; font-weight:700; color:#0f172a; white-space:nowrap; letter-spacing:-0.01em; display:inline-block;">${inv.invoice_no}</span>
-                            <span style="font-size:0.58rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 4px; border-radius:3px; margin-left:3px; vertical-align:middle; white-space:nowrap; ${badgeBg}">${inv.status}</span>
+                            <span style="font-size:0.58rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 4px; border-radius:3px; margin-left:3px; vertical-align:middle; white-space:nowrap; ${badgeBg}">${stShort}</span>
                           </td>
                           <td style="padding:6px; color:#334155; word-break:break-word;">${inv.project_name || inv.notes || 'Contracting Services'}</td>
                           <td style="padding:6px; text-align:right; font-weight:600; color:#0f172a; white-space:nowrap;">${Number(inv.grand_total || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
@@ -22509,6 +22511,7 @@ class FinanceApp {
       const invPaid = Number(inv.amount_paid) || 0;
       const invDue = Number(inv.balance_due) || 0;
       const st = String(inv.status || 'unpaid').toLowerCase();
+      const stShort = { paid: 'PAID', unpaid: 'UNPAID', partially_paid: 'PARTIAL PAID', credited: 'CREDITED', partially_credited: 'PARTIALLY Cr.', partially_debited: 'PARTIAL DN' }[st] || String(inv.status || 'unpaid').replace(/_/g, ' ').toUpperCase();
       const badgeBg = st === 'paid'
         ? 'background:#ecfdf5; color:#059669; border:1px solid rgba(5,150,105,0.25);'
         : (st === 'partially_paid'
@@ -22521,7 +22524,7 @@ class FinanceApp {
                           <td style="padding:5px 4px; color:#64748b; white-space:nowrap; font-size:0.63rem;">${this.formatDate(inv.invoice_date || inv.date)}</td>
                           <td style="padding:5px 4px; color:#0f172a; white-space:nowrap;">
                             <span style="font-size:0.65rem; font-weight:700; color:#0f172a; white-space:nowrap; letter-spacing:-0.01em; display:inline-block;">${inv.invoice_no}</span>
-                            <span style="font-size:0.55rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 3.5px; border-radius:3px; margin-left:3px; vertical-align:middle; white-space:nowrap; ${badgeBg}">${inv.status}</span>
+                            <span style="font-size:0.55rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 3.5px; border-radius:3px; margin-left:3px; vertical-align:middle; white-space:nowrap; ${badgeBg}">${stShort}</span>
                           </td>
                           <td style="padding:5px 4px; color:#334155; word-break:break-word; font-size:0.64rem; line-height:1.25;">${inv.project_name || inv.notes || inv.line_items?.[0]?.description || 'Contracting & Fitout Works'}</td>
                           <td style="padding:5px 4px; text-align:right; font-weight:700; color:#0f172a; white-space:nowrap; font-size:0.65rem; font-variant-numeric:tabular-nums;">${Number(inv.grand_total || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
@@ -22886,6 +22889,12 @@ class FinanceApp {
     ledger.prjCreditNotes = [...(ledger.prjCreditNotes || [])].sort((a, b) =>
       this.extractSerialNum(a.credit_note_no || a.id) - this.extractSerialNum(b.credit_note_no || b.id));
 
+    // Section numbering: continuous 1, 2, 3… even when optional sections (credit notes) are absent
+    let soaSecN = 0;
+    const nextSoaSec = () => ++soaSecN;
+    // Long billing registers fill page 1 — push the payments section onto a fresh page with top spacing
+    const soaForceBreak = (ledger.prjInvoices || []).length > 5;
+
     const modalHtml = `
       <div class="fin-doc-modal-backdrop" id="fin-doc-print-modal">
         <div class="fin-doc-toolbar">
@@ -22934,11 +22943,12 @@ class FinanceApp {
                 </div>
 
                 <div style="text-align:right; max-width:42%;">
-                  <div style="font-family:'Outfit', sans-serif; font-size:1.35rem; font-weight:800; color:#0f172a; letter-spacing:0.01em; line-height:1.15;">
-                    STATEMENT OF ACCOUNT
+                  <div style="display:flex; align-items:baseline; justify-content:flex-end; gap:0.45rem; flex-wrap:nowrap;">
+                    <span style="font-family:'Amiri', serif; font-size:0.92rem; font-weight:700; color:#475569; white-space:nowrap;">كشف حساب</span>
+                    <span style="font-family:'Outfit', sans-serif; font-size:1.28rem; font-weight:800; color:#0f172a; letter-spacing:0.01em; line-height:1.15; white-space:nowrap;">STATEMENT OF ACCOUNT</span>
                   </div>
-                  <div style="font-family:'Amiri', serif; font-size:0.95rem; font-weight:700; color:#475569; margin-top:2px; margin-bottom:6px;">
-                    كشف حساب — ${prj.name}
+                  <div style="font-size:0.78rem; font-weight:600; color:#475569; margin-top:2px; margin-bottom:6px;">
+                    ${prj.name}
                   </div>
                   <table style="margin-left:auto; font-size:0.75rem; color:#334155; border-collapse:collapse; text-align:right;">
                     <tr><td style="padding:2px 6px; color:#64748b;">Statement Ref:</td><td style="padding:2px 0 2px 6px; font-weight:700; color:#0f172a; font-family:monospace;">${soaRef}</td></tr>
@@ -22997,7 +23007,7 @@ class FinanceApp {
               <!-- SECTION 1: CLIENT BILLING REGISTER -->
               <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0 0.4rem 0;">
                 <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#0f172a; margin:0; text-transform:uppercase;">
-                  1. Billing Register (Sales &amp; Tax Invoices Issued)
+                  ${nextSoaSec()}. Billing Register (Sales &amp; Tax Invoices Issued)
                 </h4>
                 <span style="font-size:0.72rem; color:#64748b;">${ledger.prjInvoices.length} invoice(s) registered</span>
               </div>
@@ -23018,6 +23028,7 @@ class FinanceApp {
       const invPaid = Number(inv.amount_paid) || 0;
       const invDue = Number(inv.balance_due) || 0;
       const st = String(inv.status || 'unpaid').toLowerCase();
+      const stShort = { paid: 'PAID', unpaid: 'UNPAID', partially_paid: 'PARTIAL PAID', credited: 'CREDITED', partially_credited: 'PARTIALLY Cr.', partially_debited: 'PARTIAL DN' }[st] || String(inv.status || 'unpaid').replace(/_/g, ' ').toUpperCase();
       const badgeBg = st === 'paid'
         ? 'background:#ecfdf5; color:#059669; border:1px solid rgba(5,150,105,0.25);'
         : (st === 'partially_paid'
@@ -23030,7 +23041,7 @@ class FinanceApp {
                         <td style="padding:5px 4px; color:#64748b; white-space:nowrap; font-size:0.63rem;">${this.formatDate(inv.invoice_date || inv.date)}</td>
                         <td style="padding:5px 4px; color:#0f172a; white-space:nowrap;">
                           <span style="font-size:0.65rem; font-weight:700; color:#0f172a; white-space:nowrap; letter-spacing:-0.01em; display:inline-block;">${inv.invoice_no}</span>
-                          <span style="font-size:0.55rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 3.5px; border-radius:3px; margin-left:3px; vertical-align:middle; white-space:nowrap; ${badgeBg}">${inv.status}</span>
+                          <span style="font-size:0.55rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 3.5px; border-radius:3px; margin-left:3px; vertical-align:middle; white-space:nowrap; ${badgeBg}">${stShort}</span>
                         </td>
                         <td style="padding:5px 4px; color:#334155; word-break:break-word; font-size:0.64rem; line-height:1.25;">${inv.project_name || inv.notes || inv.line_items?.[0]?.description || 'Contracting & Fitout Works'}</td>
                         <td style="padding:5px 4px; text-align:right; font-weight:700; color:#0f172a; white-space:nowrap; font-size:0.65rem; font-variant-numeric:tabular-nums;">${Number(inv.grand_total || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
@@ -23070,7 +23081,7 @@ class FinanceApp {
               ${(ledger.prjCreditNotes && ledger.prjCreditNotes.length > 0) ? `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0 0.4rem 0;">
                   <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#9333ea; margin:0; text-transform:uppercase;">
-                    2. Credit Notes &amp; Receivable Adjustments
+                    ${nextSoaSec()}. Credit Notes &amp; Receivable Adjustments
                   </h4>
                   <span style="font-size:0.72rem; color:#64748b;">${ledger.prjCreditNotes.length} credit note(s) applied</span>
                 </div>
@@ -23111,9 +23122,9 @@ class FinanceApp {
 
               <!-- SECTION 3: CLIENT COLLECTIONS & RECEIPTS -->
               ${(ledger.prjReceipts.length > 0 || ledger.collected > 0) ? `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0 0.4rem 0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0 0.4rem 0;${soaForceBreak ? ' page-break-before:always; break-before:page; padding-top:9mm;' : ''}">
                   <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#0f172a; margin:0; text-transform:uppercase;">
-                    3. Payments Received from Client
+                    ${nextSoaSec()}. Payments Received from Client
                   </h4>
                   <span style="font-size:0.72rem; color:#64748b;">${ledger.prjReceipts.length || 1} payment record(s)</span>
                 </div>
