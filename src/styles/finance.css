@@ -3400,6 +3400,23 @@ body.fin-doc-open .fin-app-wrapper {
   .fin-doc-table-scroll-hint {
     display: flex !important;
   }
+  /* Mobile screen: header meta labels stay on one line, meta text slightly smaller */
+  .fin-document-paper table[style*="margin-left:auto"] td,
+  .fin-document-paper table[style*="margin-left: auto"] td,
+  .fin-document-paper .fin-doc-meta-table td,
+  .fin-document-paper div[style*="text-align:right"] table td,
+  .fin-document-paper div[style*="text-align: right"] table td {
+    font-size: 0.7rem !important;
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+  }
+  .fin-document-paper table[style*="margin-left:auto"] td:first-child,
+  .fin-document-paper table[style*="margin-left: auto"] td:first-child,
+  .fin-document-paper .fin-doc-meta-table td:first-child,
+  .fin-document-paper div[style*="text-align:right"] table td:first-child,
+  .fin-document-paper div[style*="text-align: right"] table td:first-child {
+    white-space: nowrap !important;
+  }
 }
 
 /* Elegant Top Gradient Accent Ribbon */
@@ -4561,6 +4578,21 @@ body.fin-doc-open .fin-app-wrapper {
     white-space: nowrap !important;
     word-break: keep-all !important;
     overflow-wrap: normal !important;
+  }
+
+  /* Header meta table label cells (Statement Ref:, Date Generated:, Credit Note Date:, etc.)
+     must wrap at SPACES only — never mid-word ("Stateme/nt Ref" artifact on mobile prints) */
+  .fin-document-paper table[style*="margin-left:auto"] td:first-child,
+  .fin-document-paper table[style*="margin-left: auto"] td:first-child,
+  .fin-document-paper .fin-doc-meta-table td:first-child,
+  .fin-document-paper div[style*="text-align:right"] table td:first-child,
+  .fin-document-paper div[style*="text-align: right"] table td:first-child,
+  .fin-document-paper div[style*="text-align:right"] td:first-child,
+  .fin-document-paper div[style*="text-align: right"] td:first-child {
+    word-break: keep-all !important;
+    overflow-wrap: normal !important;
+    -webkit-hyphens: none !important;
+    hyphens: none !important;
   }
 
   .doc-sign-card {
