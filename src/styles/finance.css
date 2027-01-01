@@ -6828,6 +6828,32 @@ body.fin-doc-open .fin-app-wrapper {
   flex-direction: column;
   padding: 8mm 12mm 5mm 12mm;
   box-sizing: border-box;
+  min-height: 0;
+}
+
+.fin-quotation-paper .quote-inv2-fit {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Measuring state used by fitQuotationPages() — natural content height, no page cap */
+.fin-quotation-paper.quote-fit-measuring {
+  width: 8.5in !important;
+  min-width: 8.5in !important;
+  max-width: 8.5in !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.fin-quotation-paper.quote-fit-measuring .quote-inv2-body {
+  flex: 0 0 auto !important;
+  height: auto !important;
+}
+.fin-quotation-paper.quote-fit-measuring .quote-inv2-fit {
+  flex: 0 0 auto !important;
 }
 
 /* Header — identical to Tax Invoice / Receipt Voucher */
@@ -7155,30 +7181,110 @@ body.fin-doc-open .fin-app-wrapper {
   text-decoration: underline;
 }
 
+/* Page 2 — Tender details compact layout */
+.fin-quotation-paper.fin-doc-page-2 .quote-inv2-section-title {
+  font-size: 0.92rem;
+  margin: 2.4mm 0 1.5mm 0;
+}
+.fin-quotation-paper.fin-doc-page-2 .quote-inv2-section-title:first-child {
+  margin-top: 0;
+}
+.fin-quotation-paper.fin-doc-page-2 .quote-inv2-banner td {
+  padding: 3px 8px;
+  font-size: 0.78rem;
+}
+.fin-quotation-paper.fin-doc-page-2 .quote-inv2-table-wrap {
+  margin: 1mm 0 2mm 0;
+}
+.fin-quotation-paper .quote-inv2-tender-signflex {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 5mm;
+  margin-top: 0.5mm;
+}
+.fin-quotation-paper .quote-inv2-tender-signflex .quote-inv2-signcell {
+  flex: 0 0 auto;
+  padding-top: 1.5mm;
+}
+
+/* Page 3 — Schedule of prices compact layout */
+.fin-quotation-paper.fin-doc-page-3 .quote-inv2-section-title {
+  font-size: 0.98rem;
+  margin: 0 0 2mm 0;
+}
+.fin-quotation-paper.fin-doc-page-3 .quote-inv2-table-wrap {
+  margin: 1mm 0 2mm 0;
+}
+.fin-quotation-paper.fin-doc-page-3 .quote-inv2-table th,
+.fin-quotation-paper.fin-doc-page-3 .quote-inv2-table td {
+  padding: 4px 5px;
+}
+.fin-quotation-paper.fin-doc-page-3 .quote-inv2-table thead th {
+  font-size: 0.69rem;
+  padding: 4px 4px;
+}
+.fin-quotation-paper.fin-doc-page-3 .quote-inv2-item {
+  line-height: 1.28;
+}
+.fin-quotation-paper.fin-doc-page-3 .quote-inv2-item-sub {
+  font-size: 0.66rem;
+  line-height: 1.25;
+  margin-top: 0.2mm;
+}
+.fin-quotation-paper.fin-doc-page-3 .quote-inv2-table tfoot td {
+  padding: 4px 6px;
+}
+.fin-quotation-paper .quote-inv2-schedule-footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6mm;
+  margin-top: 2.5mm;
+}
+.fin-quotation-paper .quote-inv2-schedule-footer .quote-inv2-notes {
+  flex: 1 1 auto;
+  margin-top: 0;
+  font-size: 0.74rem;
+  line-height: 1.32;
+}
+.fin-quotation-paper .quote-inv2-schedule-footer .quote-inv2-contact {
+  flex: 0 0 215px;
+  margin-top: 0;
+  font-size: 0.73rem;
+  line-height: 1.32;
+}
+
+/* Page 4 — Terms & Conditions compact layout */
+.fin-quotation-paper.fin-doc-page-4 .quote-inv2-section-title {
+  margin: 0 0 2.5mm 0;
+  font-size: 0.98rem;
+}
+
 /* Terms & Conditions */
 .fin-quotation-paper .quote-inv2-clauses {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   color: #111827;
-  line-height: 1.4;
+  line-height: 1.32;
   column-count: 2;
-  column-gap: 8mm;
+  column-gap: 7mm;
 }
 
 .fin-quotation-paper .quote-inv2-clause {
   break-inside: avoid;
   page-break-inside: avoid;
-  margin-bottom: 2.2mm;
+  margin-bottom: 1.6mm;
 }
 
 .fin-quotation-paper .quote-inv2-clause-title {
   font-weight: 800;
   color: #111827;
-  margin-bottom: 0.6mm;
+  margin-bottom: 0.4mm;
 }
 
 .fin-quotation-paper .quote-inv2-clause-text {
   color: #374151;
-  line-height: 1.38;
+  line-height: 1.3;
 }
 
 /* Signature block */
@@ -7225,7 +7331,7 @@ body.fin-doc-open .fin-app-wrapper {
 }
 
 @media print {
-  .fin-document-paper.fin-quotation-paper.fin-doc-page-3 {
+  .fin-document-paper.fin-quotation-paper.fin-doc-page-4 {
     page-break-after: auto !important;
     break-after: auto !important;
   }
@@ -7253,13 +7359,22 @@ body.fin-doc-open .fin-app-wrapper {
    ========================================================================== */
 @media print {
   .fin-document-paper.fin-quotation-paper {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    overflow: visible !important;
-    height: auto !important;
-    min-height: 278mm !important; /* 1.4mm slack vs 279.4mm Letter page absorbs rounding drift */
+    width: 8.5in !important;
+    max-width: 8.5in !important;
+    min-width: 8.5in !important;
+    height: 11in !important;
+    min-height: 11in !important;
+    max-height: 11in !important;
+    overflow: hidden !important;
     border-radius: 0 !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+  .fin-document-paper.fin-quotation-paper.fin-doc-page-4 {
+    page-break-after: auto !important;
+    break-after: auto !important;
   }
   .fin-document-paper.fin-quotation-paper .quote-page-inner,
   .fin-document-paper.fin-quotation-paper .quote-page-body,

@@ -2686,7 +2686,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v272';
+    const CURRENT_DB_VERSION = 'v2026_clean_v273';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -26694,6 +26694,9 @@ Scope of Work & Technical Execution:
     requestAnimationFrame(() => {
       setTimeout(() => {
         try {
+          if (typeof this.fitQuotationPages === 'function' && document.querySelector('#fin-doc-print-modal .fin-quotation-paper')) {
+            this.fitQuotationPages();
+          }
           window.print();
         } catch (e) {
           console.error('Print invocation failed:', e);

@@ -3759,8 +3759,10 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     <div class="fin-document-paper fin-quotation-paper fin-doc-page-${pageNo}">
       ${quotationWatermarkHtml()}
       <div class="quote-inv2-body">
-        ${quotationTopbarHtml(q, ctx)}
-        ${contentHtml}
+        <div class="quote-inv2-fit">
+          ${quotationTopbarHtml(q, ctx)}
+          ${contentHtml}
+        </div>
         ${quotationFooterHtml(pageNo)}
       </div>
     </div>`;
@@ -4890,8 +4892,8 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     const totals = quotationTotals(q);
     const row = (label, value) => `
       <tr>
-        <td class="l b" style="width:34%; background:#f8fafc; padding:7px 10px; font-size:0.82rem; color:#334155; border-bottom:1px solid #e2e8f0;">${escapeHtml(label)}</td>
-        <td class="l" style="padding:7px 10px; font-size:0.85rem; color:#111827; border-bottom:1px solid #e2e8f0; white-space:pre-wrap;">${escapeHtml(value || '—')}</td>
+        <td class="l b" style="width:34%; background:#f8fafc; padding:4px 8px; font-size:0.76rem; color:#334155; border-bottom:1px solid #e2e8f0; line-height:1.22;">${escapeHtml(label)}</td>
+        <td class="l" style="padding:4px 8px; font-size:0.78rem; color:#111827; border-bottom:1px solid #e2e8f0; white-space:pre-wrap; line-height:1.25;">${escapeHtml(value || '—')}</td>
       </tr>`;
     const banner = (text) => `
       <tr class="quote-inv2-banner">
@@ -4929,24 +4931,24 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
       </div>
 
       <div class="quote-inv2-section-title">4. Declaration</div>
-      <div style="border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; font-size:0.85rem; color:#334155; line-height:1.5; background:#f8fafc;">
+      <div style="border:1px solid #e2e8f0; border-radius:6px; padding:6px 10px; font-size:0.76rem; color:#334155; line-height:1.4; background:#f8fafc;">
         ${escapeHtml(q.declaration || 'We hereby submit our offer in response to the above-mentioned tender and confirm our compliance with all technical and commercial terms and conditions stated in the Tender Documents.')}
       </div>
 
       <div class="quote-inv2-section-title">5. Authorized Signature</div>
-      <div class="quote-inv2-table-wrap">
-        <table class="quote-inv2-table">
-          <colgroup>
-            <col style="width:34%;"><col style="width:66%;">
-          </colgroup>
-          <tbody>
-            ${row('Authorized Signatory', q.signatory_name || 'Arshad Alam Shaikh')}
-            ${row('Designation', q.signatory_designation || 'Chief Executive Officer')}
-            ${row('Date', quotationDate(q.signatory_date || q.date))}
-          </tbody>
-        </table>
-      </div>
-      <div class="quote-inv2-signrow">
+      <div class="quote-inv2-tender-signflex">
+        <div class="quote-inv2-table-wrap" style="flex:1 1 auto; margin:0;">
+          <table class="quote-inv2-table">
+            <colgroup>
+              <col style="width:36%;"><col style="width:64%;">
+            </colgroup>
+            <tbody>
+              ${row('Authorized Signatory', q.signatory_name || 'Arshad Alam Shaikh')}
+              ${row('Designation', q.signatory_designation || 'Chief Executive Officer')}
+              ${row('Date', quotationDate(q.signatory_date || q.date))}
+            </tbody>
+          </table>
+        </div>
         <div class="quote-inv2-signcell">
           ${ctx.signBlock || ''}
         </div>
@@ -5017,18 +5019,20 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
         </table>
       </div>
 
-      <div class="quote-inv2-notes">
-        <div class="quote-inv2-notes-title">Notes</div>
-        <div>${escapeHtml(q.payment_terms || 'This quotation is valid for 30 days, unit rates firm for 60 days from Project award.')}</div>
-      </div>
+      <div class="quote-inv2-schedule-footer">
+        <div class="quote-inv2-notes">
+          <div class="quote-inv2-notes-title">Notes</div>
+          <div>${escapeHtml(q.payment_terms || 'This quotation is valid for 30 days, unit rates firm for 60 days from Project award.')}</div>
+        </div>
 
-      <div class="quote-inv2-contact">
-        <div>Best wishes</div>
-        <div class="b">RAYAN Group Team</div>
-        <div>Abu Dhabi, U.A.E</div>
-        <div>Hotline : +971-25654497</div>
-        <div><a href="mailto:info@rayan-group.com">info@rayan-group.com</a></div>
-        <div><a href="http://rayan-group.com">http://rayan-group.com</a></div>
+        <div class="quote-inv2-contact">
+          <div>Best wishes</div>
+          <div class="b">RAYAN Group Team</div>
+          <div>Abu Dhabi, U.A.E</div>
+          <div>Hotline : +971-25654497</div>
+          <div><a href="mailto:info@rayan-group.com">info@rayan-group.com</a></div>
+          <div><a href="http://rayan-group.com">http://rayan-group.com</a></div>
+        </div>
       </div>`;
     return quotationPaper(3, q, ctx, content);
   };
@@ -5045,6 +5049,47 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
           </div>`).join('')}
       </div>`;
     return quotationPaper(4, q, ctx, content);
+  };
+
+  // Auto-fit each quotation page so its content always stays inside the single
+  // Letter sheet (prevents content spilling onto / overlapping the next page
+  // when printed, e.g. long tender details or schedule of prices).
+  proto.fitQuotationPages = function () {
+    const modal = document.getElementById('fin-doc-print-modal');
+    if (!modal) return;
+    if (typeof CSS === 'undefined' || !CSS.supports || !CSS.supports('zoom', '0.8')) return;
+    const papers = Array.from(modal.querySelectorAll('.fin-quotation-paper'));
+    if (!papers.length) return;
+    const PAGE_H = 11 * 96; // 11in at 96 CSS px/in = 1056px
+    papers.forEach(paper => {
+      const body = paper.querySelector('.quote-inv2-body');
+      const fit = paper.querySelector('.quote-inv2-fit');
+      const footer = paper.querySelector('.quote-inv2-footer');
+      if (!body || !fit) return;
+      fit.style.zoom = '';
+      fit.style.width = '';
+      paper.classList.add('quote-fit-measuring');
+      try {
+        const bodyStyle = getComputedStyle(body);
+        const padTop = parseFloat(bodyStyle.paddingTop) || 0;
+        const padBottom = parseFloat(bodyStyle.paddingBottom) || 0;
+        const footerH = footer ? footer.getBoundingClientRect().height : 0;
+        const avail = PAGE_H - padTop - padBottom - footerH - 2;
+        const natural = fit.getBoundingClientRect().height;
+        if (natural > avail && natural > 0) {
+          let scale = Math.max(0.55, (avail / natural) * 0.995);
+          for (let i = 0; i < 3; i++) {
+            fit.style.zoom = scale.toFixed(4);
+            fit.style.width = (100 / scale).toFixed(4) + '%';
+            const rendered = fit.getBoundingClientRect().height;
+            if (rendered <= avail || scale <= 0.55) break;
+            scale = Math.max(0.55, scale * (avail / rendered) * 0.995);
+          }
+        }
+      } finally {
+        paper.classList.remove('quote-fit-measuring');
+      }
+    });
   };
 
   proto.openQuotationPrintModal = function (quotationId) {
@@ -5106,6 +5151,11 @@ I accept the above works on behalf of M/S TOP ROCK INTERIORS LLC, to be complete
     this.getModalContainer().innerHTML = modalHtml;
     document.body.classList.add('fin-doc-open');
     if (this.setActiveDocumentTitle) this.setActiveDocumentTitle(docNo, 'Commercial Proposal', q.client_name);
+    const fitPages = () => this.fitQuotationPages();
+    requestAnimationFrame(fitPages);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(fitPages).catch(() => { });
+    }
   };
 
   proto.downloadQuotationDocument = function (quotationId) {
