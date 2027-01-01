@@ -449,8 +449,10 @@ class FinanceApp {
         return item.id;
       }
       if (colKey === 'cheques') {
+        // Cheque record IDs are unique; cheque numbers can repeat across receipts (e.g. 019284)
+        if (item.id) return item.id;
         if (item.cheque_no) return `chq-${item.cheque_no.trim().toLowerCase()}`;
-        return item.id;
+        return null;
       }
       if (colKey === 'work_completion_certificates') {
         if (item.cert_no) return `wcc-${item.cert_no.trim().toLowerCase()}`;
@@ -1108,6 +1110,48 @@ class FinanceApp {
       return clean;
     }
     return `M/S ${clean}`;
+  }
+
+  isChequeRealizedStatus(status) {
+    const s = String(status || '').trim().toLowerCase();
+    return s.startsWith('clear') || s.startsWith('deposited') || s.includes('under clearance');
+  }
+
+  normalizeChequeStatusFromReceipt(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (s.includes('clear')) return 'Cleared';
+    if (s.includes('deposit')) return 'Deposited';
+    if (s.includes('security')) return 'Security Cheque';
+    if (s.includes('bounc')) return 'Bounced';
+    if (s.includes('return')) return 'Returned';
+    if (s.includes('pdc') || s.includes('post-dated') || s.includes('post dated')) return 'Post-Dated Cheque (PDC)';
+    if (s.includes('hand')) return 'In Hand';
+    return 'In Hand';
+  }
+
+  mapChequeStatusToReceipt(status) {
+    const raw = String(status || '').trim();
+    const s = raw.toLowerCase();
+    if (s === 'cleared' || s.includes('cleared &')) return 'Cleared & Verified';
+    if (s === 'deposited' || s.includes('under clearance')) return 'Deposited - Under Clearance';
+    if (s === 'security cheque') return 'Security Cheque';
+    if (s.includes('pdc') || s.includes('post-dated') || s === 'in hand') return 'Post-Dated Cheque (PDC)';
+    if (s === 'returned') return 'Returned';
+    if (s === 'bounced') return 'Bounced';
+    return raw || 'In Hand';
+  }
+
+  syncReceiptChequeStatusForCheque(chq, newStatus) {
+    if (!chq || !this.db?.customer_receipts) return;
+    const rcpStatus = this.mapChequeStatusToReceipt(newStatus);
+    const linkedIds = new Set();
+    if (chq.receipt_id) linkedIds.add(chq.receipt_id);
+    if (String(chq.id || '').startsWith('chq-rcp-')) linkedIds.add(String(chq.id).slice(8));
+    this.db.customer_receipts.forEach(r => {
+      if (r && (linkedIds.has(r.id) || (chq.receipt_id && r.id === chq.receipt_id))) {
+        r.cheque_status = rcpStatus;
+      }
+    });
   }
 
   normalizeAllBalances() {
@@ -2273,11 +2317,11 @@ class FinanceApp {
 
     if (!Array.isArray(this.db.cheques)) this.db.cheques = [];
 
-    // Ensure Cheque 001464 (M/S MORGANTI GCC l UAE, AED 12,700.00 against REC-RV-44003) is present and Cleared
+    // Ensure Cheque 001464 (M/S MORGANTI GCC l UAE, AED 12,700.00 against REC-RV-44003) is present
     const c001464 = this.db.cheques.find(c => c.cheque_no === '001464' || c.id === 'chq-rcp-rec-mvwphhbz');
     if (c001464) {
       c001464.amount = '12700.00';
-      c001464.status = 'Cleared';
+      if (!c001464.status) c001464.status = 'Cleared';
     } else {
       this.db.cheques.push({
         id: 'chq-rcp-rec-mvwphhbz',
@@ -2299,26 +2343,27 @@ class FinanceApp {
       });
     }
 
+    // Amount corrections only — never overwrite a user-updated cheque status on load
     const c014502 = this.db.cheques.find(c => c.cheque_no === '014502');
-    if (c014502) { c014502.amount = '19615.27'; c014502.status = 'Cleared'; }
+    if (c014502) { c014502.amount = '19615.27'; if (!c014502.status) c014502.status = 'Cleared'; }
     const c017236 = this.db.cheques.find(c => c.cheque_no === '017236');
-    if (c017236) { c017236.amount = '20044.01'; c017236.status = 'Cleared'; }
+    if (c017236) { c017236.amount = '20044.01'; if (!c017236.status) c017236.status = 'Cleared'; }
     const c000867 = this.db.cheques.find(c => c.cheque_no === '000867');
-    if (c000867) { c000867.amount = r867Amount; c000867.status = 'Cleared'; }
+    if (c000867) { c000867.amount = r867Amount; if (!c000867.status) c000867.status = 'Cleared'; }
     const c019217 = this.db.cheques.find(c => c.cheque_no === '019217');
-    if (c019217) { c019217.amount = '67108.98'; c019217.status = 'Cleared'; }
+    if (c019217) { c019217.amount = '67108.98'; if (!c019217.status) c019217.status = 'Cleared'; }
     const c000006 = this.db.cheques.find(c => c.cheque_no === '000006');
-    if (c000006) { c000006.amount = '29393.30'; c000006.status = 'Post-Dated Cheque (PDC)'; }
+    if (c000006) { c000006.amount = '29393.30'; if (!c000006.status) c000006.status = 'Post-Dated Cheque (PDC)'; }
     const c000007 = this.db.cheques.find(c => c.cheque_no === '000007');
-    if (c000007) { c000007.amount = '1000.00'; c000007.status = 'Post-Dated Cheque (PDC)'; }
+    if (c000007) { c000007.amount = '1000.00'; if (!c000007.status) c000007.status = 'Post-Dated Cheque (PDC)'; }
 
     // Reconcile all customer receipts having payment_mode === 'Cheque' into inward cheques
     (this.db.customer_receipts || []).forEach(r => {
       if ((r.payment_mode || '').toLowerCase() === 'cheque' && (r.cheque_no || r.id)) {
         const chqNo = (r.cheque_no || r.reference_no || `CHQ-${r.receipt_no}`).trim();
         const existing = this.db.cheques.find(c => c.receipt_id === r.id || c.id === `chq-rcp-${r.id}` || (c.cheque_no && c.cheque_no.trim() === chqNo && !c.receipt_id));
+        const chqStatus = this.normalizeChequeStatusFromReceipt(r.cheque_status);
         if (!existing) {
-          const chqStatus = (r.cheque_status && !r.cheque_status.toLowerCase().includes('clear')) ? 'In Hand' : (r.cheque_status || 'In Hand');
           this.db.cheques.push({
             id: `chq-rcp-${r.id || 'gen-' + chqNo}`,
             receipt_id: r.id,
@@ -2337,25 +2382,28 @@ class FinanceApp {
             bank_account_id: 'bank-adcb-uae',
             bank_account_name: 'Abu Dhabi Commercial Bank (ADCB)'
           });
+        } else if (!existing.status) {
+          existing.status = chqStatus;
         }
       }
     });
 
-    // Ensure In Hand cheques 019284 for REC-RV-44070 and REC-RV-44071 both exist and have status 'In Hand'
+    // Ensure cheques 019284 for REC-RV-44070 and REC-RV-44071 both exist (preserve their saved statuses)
     const chq70 = this.db.cheques.find(c => c.id === 'chq-rcp-rec-mwlzza9m' || c.receipt_id === 'rec-mwlzza9m');
     if (chq70) {
-      chq70.status = 'In Hand';
       chq70.amount = 3705.78;
       chq70.reference_no = chq70.reference_no || 'REC-CQ-44025';
-      chq70.notes = 'Customer Receipt REC-RV-44070 against REC-RG-INV-44025';
+      if (!chq70.notes) chq70.notes = 'Customer Receipt REC-RV-44070 against REC-RG-INV-44025';
+      if (!chq70.status) chq70.status = 'In Hand';
     }
     const chq71 = this.db.cheques.find(c => c.id === 'chq-rcp-rec-mwm010bx' || c.receipt_id === 'rec-mwm010bx');
     if (chq71) {
-      chq71.status = 'In Hand';
       chq71.amount = 17784.14;
       chq71.reference_no = chq71.reference_no || 'REC-CQ-44026';
-      chq71.notes = 'Customer Receipt REC-RV-44071 against REC-RG-INV-44015';
+      if (!chq71.notes) chq71.notes = 'Customer Receipt REC-RV-44071 against REC-RG-INV-44015';
+      if (!chq71.status) chq71.status = 'In Hand';
     } else {
+      const rcp71 = (this.db.customer_receipts || []).find(r => r.id === 'rec-mwm010bx');
       this.db.cheques.push({
         id: 'chq-rcp-rec-mwm010bx',
         receipt_id: 'rec-mwm010bx',
@@ -2370,7 +2418,7 @@ class FinanceApp {
         cheque_date: '2026-11-16',
         amount: 17784.14,
         currency: 'AED',
-        status: 'In Hand',
+        status: this.normalizeChequeStatusFromReceipt(rcp71?.cheque_status || 'In Hand'),
         notes: 'Customer Receipt REC-RV-44071 against REC-RG-INV-44015',
         created_at: '2026-11-18T10:49:08+00:00',
         bank_account_id: 'bank-adcb-uae'
@@ -2638,7 +2686,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v269';
+    const CURRENT_DB_VERSION = 'v2026_clean_v271';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -3363,17 +3411,21 @@ class FinanceApp {
         const chq = this.db.cheques.find(c => c.id === payload.id);
         if (chq) {
           const oldStatus = chq.status;
-          chq.status = payload.status || 'Cleared';
-          if (chq.status === 'Cleared' && oldStatus !== 'Cleared') {
+          const newStatus = payload.status || 'Cleared';
+          const wasRealized = this.isChequeRealizedStatus(oldStatus);
+          const nowRealized = this.isChequeRealizedStatus(newStatus);
+          chq.status = newStatus;
+          if (wasRealized !== nowRealized) {
             const amt = Number(chq.amount) || 0;
             if (amt > 0 && this.db.bank_accounts) {
               const b = this.db.bank_accounts.find(acc => acc.id === payload.bank_account_id || (!payload.bank_account_id && (acc.bank_name || '').toLowerCase() === (chq.bank_name || '').toLowerCase()));
               if (b) {
-                if (chq.type === 'inward') b.balance = (Number(b.balance) || 0) + amt;
-                else b.balance = (Number(b.balance) || 0) - amt;
+                const delta = chq.type === 'inward' ? (nowRealized ? amt : -amt) : (nowRealized ? -amt : amt);
+                b.balance = (Number(b.balance) || 0) + delta;
               }
             }
           }
+          this.syncReceiptChequeStatusForCheque(chq, newStatus);
         }
       }
       this.saveDatabaseToCache();
@@ -3634,7 +3686,8 @@ class FinanceApp {
       }
     } else if (modeLower.includes('cheque') || modeLower.includes('check')) {
       const chqStatus = receipt.cheque_status || 'Cleared';
-      const isCleared = chqStatus.toLowerCase().includes('clear');
+      const mappedChqStatus = this.normalizeChequeStatusFromReceipt(chqStatus);
+      const isCleared = mappedChqStatus === 'Cleared';
 
       const existingChq = db.cheques.find(c => c.receipt_id === receipt.id || c.id === `chq-rcp-${receipt.id}` || (receipt.cheque_no && c.cheque_no === receipt.cheque_no && !c.receipt_id));
       if (existingChq) {
@@ -3661,7 +3714,7 @@ class FinanceApp {
           date: receipt.cheque_date || receipt.receipt_date || new Date().toISOString().split('T')[0],
           amount: amt,
           currency: currency,
-          status: isCleared ? 'Cleared' : (chqStatus || 'In Hand'),
+          status: mappedChqStatus,
           notes: receipt.notes || `Customer Receipt ${receipt.receipt_no}${receipt.ref_invoice_no ? ' against ' + receipt.ref_invoice_no : ''}`,
           created_at: new Date().toISOString()
         });
@@ -10459,12 +10512,17 @@ class FinanceApp {
   }
 
   getChequeBadge(status) {
-    if (status === 'Cleared') return `<span class="fin-badge fin-badge-paid">✅ Cleared</span>`;
-    if (status === 'Bounced') return `<span class="fin-badge fin-badge-void">❌ Bounced</span>`;
-    if (status === 'Security Cheque') return `<span class="fin-badge fin-badge-security">🛡️ Security Cheque</span>`;
-    if (status === 'Post-Dated Cheque (PDC)' || status === 'In Hand') return `<span class="fin-badge fin-badge-pdc">📅 PDC (In Hand)</span>`;
-    if (status === 'Deposited') return `<span class="fin-badge fin-badge-pending">🏦 Deposited in Bank</span>`;
-    return `<span class="fin-badge fin-badge-pending">${status}</span>`;
+    const raw = String(status || '').trim();
+    const s = raw.toLowerCase();
+    if (s === 'cleared' || s.includes('cleared & verified')) return `<span class="fin-badge fin-badge-paid">✅ Cleared</span>`;
+    if (s === 'bounced') return `<span class="fin-badge fin-badge-void">❌ Bounced</span>`;
+    if (s === 'returned' || s.includes('cancelled')) return `<span class="fin-badge fin-badge-void">↩️ Returned</span>`;
+    if (s === 'security cheque') return `<span class="fin-badge fin-badge-security">🛡️ Security Cheque</span>`;
+    if (s === 'post-dated cheque (pdc)' || s === 'pdc') return `<span class="fin-badge fin-badge-pdc">📅 PDC</span>`;
+    if (s === 'in hand') return `<span class="fin-badge fin-badge-pdc">📥 In Hand</span>`;
+    if (s.includes('deposited') || s.includes('under clearance')) return `<span class="fin-badge fin-badge-pending">🏦 Deposited / Under Clearance</span>`;
+    if (s === 'issued' || s === 'issued to vendor') return `<span class="fin-badge fin-badge-pending">Issued</span>`;
+    return `<span class="fin-badge fin-badge-pending">${raw || '—'}</span>`;
   }
 
   renderChequesTab(root) {
@@ -10475,9 +10533,9 @@ class FinanceApp {
     const comp = (this.db?.companies || []).find(c => c.id === this.activeCompanyId);
 
     const totalInwardAll = inward.reduce((s, c) => s + (Number(c.amount) || 0), 0);
-    const inwardCleared = inward.filter(c => (c.status || '').toLowerCase() === 'cleared');
+    const inwardCleared = inward.filter(c => (c.status || '').toLowerCase().startsWith('clear'));
     const totalInwardCleared = inwardCleared.reduce((s, c) => s + (Number(c.amount) || 0), 0);
-    const inwardPending = inward.filter(c => (c.status || '').toLowerCase() !== 'cleared');
+    const inwardPending = inward.filter(c => !(c.status || '').toLowerCase().startsWith('clear'));
     const totalInwardPending = inwardPending.reduce((s, c) => s + (Number(c.amount) || 0), 0);
     const totalOutwardAll = outward.reduce((s, c) => s + (Number(c.amount) || 0), 0);
 
@@ -10726,10 +10784,11 @@ class FinanceApp {
       if (inClear) inClear.style.display = q ? 'block' : 'none';
 
       const filtered = inward.filter(c => {
-        if (st === 'pdc' && c.status !== 'Post-Dated Cheque (PDC)' && c.status !== 'In Hand') return false;
-        if (st === 'deposited' && c.status !== 'Deposited') return false;
-        if (st === 'cleared' && c.status !== 'Cleared') return false;
-        if (st === 'security' && c.status !== 'Security Cheque') return false;
+        const cs = String(c.status || '').trim().toLowerCase();
+        if (st === 'pdc' && cs !== 'post-dated cheque (pdc)' && cs !== 'in hand') return false;
+        if (st === 'deposited' && !cs.includes('deposit')) return false;
+        if (st === 'cleared' && !cs.startsWith('clear')) return false;
+        if (st === 'security' && cs !== 'security cheque') return false;
         if (!q) return true;
         const haystack = [c.reference_no, c.cheque_no, c.bank_name, c.party_name, c.notes, String(c.amount || ''), c.status].filter(Boolean).join(' ').toLowerCase();
         return haystack.includes(q);
@@ -10748,8 +10807,8 @@ class FinanceApp {
 
       // Update Inward Footer Totals dynamically
       const filteredSum = sorted.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
-      const filteredCleared = sorted.filter(c => c.status === 'Cleared').length;
-      const filteredPending = sorted.filter(c => c.status !== 'Cleared').length;
+      const filteredCleared = sorted.filter(c => String(c.status || '').toLowerCase().startsWith('clear')).length;
+      const filteredPending = sorted.filter(c => !String(c.status || '').toLowerCase().startsWith('clear')).length;
       const ftCount = document.getElementById('inward-footer-count');
       const ftTotal = document.getElementById('inward-footer-total');
       const ftBreakdown = document.getElementById('inward-footer-breakdown');
@@ -10936,7 +10995,7 @@ class FinanceApp {
         <td><span style="font-family:monospace; color:#f8fafc; font-weight:600;">${c.cheque_no || '—'}</span></td>
         <td>
           <div style="font-weight:600; color:#f8fafc;">${c.bank_name || '—'}</div>
-          ${(c.bank_account_name || c.status === 'Cleared' || c.status === 'Deposited') ? `
+          ${(c.bank_account_name || this.isChequeRealizedStatus(c.status)) ? `
             <div style="font-size:0.7rem; color:#38bdf8; margin-top:2px; font-weight:500;">
               🏦 Deposited: ${c.bank_account_name || 'Abu Dhabi Commercial Bank (ADCB)'}
             </div>
@@ -10953,7 +11012,7 @@ class FinanceApp {
         </td>
         <td style="text-align:center;">
           <div style="display:inline-flex; gap:4px; align-items:center;">
-            ${c.status !== 'Cleared' ? `
+            ${!this.isChequeRealizedStatus(c.status) ? `
               <button type="button" class="fin-btn-card-action primary" style="background:rgba(16,185,129,0.18); border:1px solid #10b981; color:#34d399; font-weight:700; white-space:nowrap;" title="Deposit Cheque to Corporate Bank Account" onclick="window.finApp.openDepositChequeModal('${c.id}')">🏦 Deposit</button>
             ` : ''}
             <button type="button" class="fin-btn-card-action" style="border-color:#38bdf8; color:#38bdf8;" title="Change Status / Edit" onclick="window.finApp.openUpdateChequeStatusModal('${c.id}')">✏️</button>
@@ -29794,6 +29853,9 @@ Scope of Work & Technical Execution:
       const newStatus = document.getElementById('dep-action-status').value;
       const depRef = document.getElementById('dep-ref-no').value.trim() || `CHQ-${chq.cheque_no}`;
       const depMemo = document.getElementById('dep-memo').value.trim();
+      const oldStatus = chq.status;
+      const wasRealized = this.isChequeRealizedStatus(oldStatus);
+      const nowRealized = this.isChequeRealizedStatus(newStatus);
 
       const bank = (this.db?.bank_accounts || []).find(b => b.id === bankId) || defaultBank;
 
@@ -29803,13 +29865,14 @@ Scope of Work & Technical Execution:
       chq.bank_account_name = bank?.bank_name || 'Abu Dhabi Commercial Bank (ADCB)';
       chq.deposit_date = depDate;
 
-      if (newStatus === 'Cleared' || newStatus === 'Deposited') {
-        if (bank) {
+      if (nowRealized) {
+        if (!wasRealized && bank) {
           bank.balance = (Number(bank.balance) || 0) + (Number(chq.amount) || 0);
         }
         if (!this.db.bank_transfers) this.db.bank_transfers = [];
         const wireId = `wire-chq-${chq.id || chq.cheque_no}`;
-        const existingIdx = this.db.bank_transfers.findIndex(t => t.id === wireId || t.reference_no === depRef);
+        // Match by unique cheque id only — two different cheques can share the same cheque number
+        const existingIdx = this.db.bank_transfers.findIndex(t => t.id === wireId);
         const trfObj = {
           id: wireId,
           company_id: chq.company_id || this.activeCompanyId,
@@ -29828,11 +29891,16 @@ Scope of Work & Technical Execution:
           created_at: new Date().toISOString()
         };
         if (existingIdx >= 0) {
-          this.db.bank_transfers[existingIdx] = trfObj;
+          const mergedTrf = { ...this.db.bank_transfers[existingIdx], ...trfObj };
+          if (this.db.bank_transfers[existingIdx].created_at) {
+            mergedTrf.created_at = this.db.bank_transfers[existingIdx].created_at;
+          }
+          this.db.bank_transfers[existingIdx] = mergedTrf;
         } else {
           this.db.bank_transfers.unshift(trfObj);
         }
       }
+      this.syncReceiptChequeStatusForCheque(chq, newStatus);
 
       this.normalizeAllBalances();
       this.saveDatabaseToCache();
@@ -29981,6 +30049,7 @@ Scope of Work & Technical Execution:
         return;
       }
       chq.status = newStatus;
+      this.syncReceiptChequeStatusForCheque(chq, newStatus);
       await this.syncApi('update_cheque_status', { id: chequeId, status: newStatus });
       this.closeModal('modal-update-cheque-status');
       this.renderActiveTab();

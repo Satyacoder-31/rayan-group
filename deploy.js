@@ -299,18 +299,7 @@ async function deploy() {
                   if (cq.reference_no && !target.reference_no) target.reference_no = cq.reference_no;
                 }
               });
-              liveJson.data.cheques.forEach(cq => {
-                if (cq.id === 'chq-rcp-rec-mwlzza9m' || cq.receipt_id === 'rec-mwlzza9m') {
-                  cq.status = 'In Hand';
-                  cq.amount = 3705.78;
-                  cq.notes = 'Customer Receipt REC-RV-44070 against REC-RG-INV-44025';
-                }
-                if (cq.id === 'chq-rcp-rec-mwm010bx' || cq.receipt_id === 'rec-mwm010bx') {
-                  cq.status = 'In Hand';
-                  cq.amount = 17784.14;
-                  cq.notes = 'Customer Receipt REC-RV-44071 against REC-RG-INV-44015';
-                }
-              });
+              // Preserve live cheque statuses — never overwrite them in the snapshot
 
               // Normalize all cheques chronologically with sequential Rayan Ref # (REC-CQ-44001+ / ASH-CQ-44001+)
               const chequesToSeq = liveJson.data.cheques || [];

@@ -3850,7 +3850,6 @@ function reconcileV92BankCashChequeHarmony(&$data, $pdo) {
         foreach ($data['cheques'] as &$c) {
             if (($c['cheque_no'] ?? '') === '014502') $c['amount'] = '19615.27';
             if (($c['cheque_no'] ?? '') === '017236') $c['amount'] = '20044.01';
-            if (($c['cheque_no'] ?? '') === '000007' && ($c['status'] ?? '') === 'Cleared') $c['status'] = 'Post-Dated Cheque (PDC)';
         }
         unset($c);
     }
@@ -5025,41 +5024,51 @@ function reconcileV138FixChequeInHandMissingForRec44071(&$data, $pdo) {
         $data['cheques'] = [];
     }
 
-    // Ensure c70 status is 'In Hand'
-    foreach ($data['cheques'] as &$cq) {
-        if (($cq['id'] ?? '') === 'chq-rcp-rec-mwlzza9m' || ($cq['receipt_id'] ?? '') === 'rec-mwlzza9m') {
-            $cq['status'] = 'In Hand';
-            $cq['amount'] = 3705.78;
-            $cq['notes'] = 'Customer Receipt REC-RV-44070 against REC-RG-INV-44025';
-        }
-    }
-    unset($cq);
-
-    // Ensure c71 is present in $data['cheques']
+    // Ensure both 019284 receipt cheques exist — never overwrite their saved status on load
+    $found70 = false;
     $found71 = false;
-    foreach ($data['cheques'] as &$cq) {
+    foreach ($data['cheques'] as $cq) {
+        if (($cq['id'] ?? '') === 'chq-rcp-rec-mwlzza9m' || ($cq['receipt_id'] ?? '') === 'rec-mwlzza9m') {
+            $found70 = true;
+        }
         if (($cq['id'] ?? '') === 'chq-rcp-rec-mwm010bx' || ($cq['receipt_id'] ?? '') === 'rec-mwm010bx') {
             $found71 = true;
-            $cq['status'] = 'In Hand';
-            $cq['amount'] = 17784.14;
-            $cq['notes'] = 'Customer Receipt REC-RV-44071 against REC-RG-INV-44015';
-            break;
         }
     }
-    unset($cq);
+
+    if (!$found70) {
+        $chq70Data = $chq71Data;
+        $chq70Data['id'] = 'chq-rcp-rec-mwlzza9m';
+        $chq70Data['receipt_id'] = 'rec-mwlzza9m';
+        $chq70Data['cheque_no'] = '019284';
+        $chq70Data['amount'] = 3705.78;
+        $chq70Data['notes'] = 'Customer Receipt REC-RV-44070 against REC-RG-INV-44025';
+        array_unshift($data['cheques'], $chq70Data);
+    }
 
     if (!$found71) {
         array_unshift($data['cheques'], $chq71Data);
     }
 
-    // Persist to MySQL
+    // Persist missing seed rows to MySQL only — existing rows keep their updated status
     if ($pdo) {
         try {
-            $chq71Json = json_encode($chq71Data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-            $stmt = $pdo->prepare("REPLACE INTO finance_cheques (id, company_id, type, cheque_no, bank_name, party_name, amount, currency, cheque_date, status, notes, data_json, created_at, updated_at) VALUES ('chq-rcp-rec-mwm010bx', 'rayan-corp-uae', 'inward', '019284', 'Abu Dhabi Commercial Bank (ADCB)', 'M/S TOP ROCK INTERIORS LLC', 17784.14, 'AED', '2026-11-16', 'In Hand', 'Customer Receipt REC-RV-44071 against REC-RG-INV-44015', :data_json, '2026-11-18 10:49:08', NOW())");
-            $stmt->execute([':data_json' => $chq71Json]);
-
-            $pdo->exec("UPDATE finance_cheques SET status = 'In Hand', notes = 'Customer Receipt REC-RV-44070 against REC-RG-INV-44025', data_json = JSON_SET(data_json, '$.status', 'In Hand', '$.notes', 'Customer Receipt REC-RV-44070 against REC-RG-INV-44025') WHERE id = 'chq-rcp-rec-mwlzza9m'");
+            if (!$found71) {
+                $chq71Json = json_encode($chq71Data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                $stmt = $pdo->prepare("INSERT IGNORE INTO finance_cheques (id, company_id, type, cheque_no, bank_name, party_name, amount, currency, cheque_date, status, notes, data_json, created_at, updated_at) VALUES ('chq-rcp-rec-mwm010bx', 'rayan-corp-uae', 'inward', '019284', 'Abu Dhabi Commercial Bank (ADCB)', 'M/S TOP ROCK INTERIORS LLC', 17784.14, 'AED', '2026-11-16', 'In Hand', 'Customer Receipt REC-RV-44071 against REC-RG-INV-44015', :data_json, '2026-11-18 10:49:08', NOW())");
+                $stmt->execute([':data_json' => $chq71Json]);
+            }
+            if (!$found70) {
+                $chq70Data = $chq71Data;
+                $chq70Data['id'] = 'chq-rcp-rec-mwlzza9m';
+                $chq70Data['receipt_id'] = 'rec-mwlzza9m';
+                $chq70Data['cheque_no'] = '019284';
+                $chq70Data['amount'] = 3705.78;
+                $chq70Data['notes'] = 'Customer Receipt REC-RV-44070 against REC-RG-INV-44025';
+                $chq70Json = json_encode($chq70Data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                $stmt = $pdo->prepare("INSERT IGNORE INTO finance_cheques (id, company_id, type, cheque_no, bank_name, party_name, amount, currency, cheque_date, status, notes, data_json, created_at, updated_at) VALUES ('chq-rcp-rec-mwlzza9m', 'rayan-corp-uae', 'inward', '019284', 'Abu Dhabi Commercial Bank (ADCB)', 'M/S TOP ROCK INTERIORS LLC', 3705.78, 'AED', '2026-11-16', 'In Hand', 'Customer Receipt REC-RV-44070 against REC-RG-INV-44025', :data_json, '2026-11-18 10:49:08', NOW())");
+                $stmt->execute([':data_json' => $chq70Json]);
+            }
 
             $pdo->exec("REPLACE INTO finance_settings (setting_key, setting_val, updated_at) VALUES ('fix_cheque_in_hand_rec44071_v138', 'completed', NOW())");
         } catch (Exception $e) {
@@ -5091,10 +5100,11 @@ function reconcileV139ChequeReferenceSequence(&$data, $pdo) {
 
     if ($pdo) {
         try {
-            $upStmt = $pdo->prepare("UPDATE finance_cheques SET data_json = JSON_SET(data_json, '$.reference_no', :ref) WHERE id = :id OR cheque_no = :chq");
+            // Update by unique cheque id only — duplicate cheque numbers exist (e.g. 019284)
+            $upStmt = $pdo->prepare("UPDATE finance_cheques SET data_json = JSON_SET(data_json, '$.reference_no', :ref) WHERE id = :id");
             foreach ($data['cheques'] as $cq) {
-                if (!empty($cq['reference_no'])) {
-                    $upStmt->execute([':ref' => $cq['reference_no'], ':id' => $cq['id'] ?? '', ':chq' => $cq['cheque_no'] ?? '']);
+                if (!empty($cq['reference_no']) && !empty($cq['id'])) {
+                    $upStmt->execute([':ref' => $cq['reference_no'], ':id' => $cq['id']]);
                 }
             }
         } catch (Exception $e) {}
@@ -9965,6 +9975,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!isset($db['cheques']) || !is_array($db['cheques'])) $db['cheques'] = [];
                     $chqStatus = $rcp['cheque_status'] ?? 'Cleared';
                     $isCleared = stripos($chqStatus, 'clear') !== false;
+                    $chqStatusLower = strtolower(trim((string)$chqStatus));
+                    if ($isCleared) {
+                        $normalizedChqStatus = 'Cleared';
+                    } elseif (strpos($chqStatusLower, 'deposit') !== false) {
+                        $normalizedChqStatus = 'Deposited';
+                    } elseif (strpos($chqStatusLower, 'security') !== false) {
+                        $normalizedChqStatus = 'Security Cheque';
+                    } elseif (strpos($chqStatusLower, 'pdc') !== false || strpos($chqStatusLower, 'post-dated') !== false) {
+                        $normalizedChqStatus = 'Post-Dated Cheque (PDC)';
+                    } elseif (strpos($chqStatusLower, 'hand') !== false) {
+                        $normalizedChqStatus = 'In Hand';
+                    } else {
+                        $normalizedChqStatus = $chqStatus ?: 'In Hand';
+                    }
 
                     $chqExists = false;
                     foreach ($db['cheques'] as $cq) {
@@ -9986,7 +10010,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             'date' => $rcp['cheque_date'] ?? $rcp['receipt_date'] ?? date('Y-m-d'),
                             'amount' => $amtReceived,
                             'currency' => $rcpCurr,
-                            'status' => $isCleared ? 'Cleared' : ($chqStatus ?: 'In Hand'),
+                            'status' => $normalizedChqStatus,
                             'notes' => $rcp['notes'] ?? ('Customer Receipt ' . ($rcp['receipt_no'] ?? '') . (!empty($rcp['ref_invoice_no']) ? ' against ' . $rcp['ref_invoice_no'] : '')),
                             'created_at' => date('c')
                         ]);
@@ -12001,51 +12025,97 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'deposit_cheque':
         case 'update_cheque_status':
             $targetId = $body['id'] ?? $body['cheque_id'] ?? '';
-            $newStatus = $body['status'] ?? 'Cleared';
+            $rawStatus = trim((string)($body['status'] ?? 'Cleared'));
+            $statusCanonMap = [
+                'cleared' => 'Cleared',
+                'cleared & verified' => 'Cleared',
+                'cleared and verified' => 'Cleared',
+                'deposited' => 'Deposited',
+                'deposited - under clearance' => 'Deposited',
+                'deposited in bank' => 'Deposited',
+                'post-dated cheque (pdc)' => 'Post-Dated Cheque (PDC)',
+                'pdc' => 'Post-Dated Cheque (PDC)',
+                'in hand' => 'In Hand',
+                'security cheque' => 'Security Cheque',
+                'issued' => 'Issued',
+                'issued to vendor' => 'Issued',
+                'returned' => 'Returned',
+                'returned / cancelled' => 'Returned',
+                'bounced' => 'Bounced',
+            ];
+            $newStatus = $statusCanonMap[strtolower($rawStatus)] ?? $rawStatus;
             $bankAccId = $body['bank_account_id'] ?? 'bank-adcb-uae';
             $depDate = !empty($body['deposit_date']) ? $body['deposit_date'] : date('Y-m-d');
             $depRef = !empty($body['reference_no']) ? $body['reference_no'] : '';
             $depNotes = !empty($body['notes']) ? $body['notes'] : '';
 
+            $isChequeRealizedStatus = function($st) {
+                $s = strtolower(trim((string)$st));
+                return strpos($s, 'clear') === 0 || strpos($s, 'deposited') === 0 || strpos($s, 'under clearance') !== false;
+            };
+
             if (!empty($targetId) && !empty($db['cheques'])) {
+                $matchedChequeId = '';
+                $matchedOldStatus = '';
                 foreach ($db['cheques'] as &$cq) {
                     if (($cq['id'] ?? '') === $targetId || ($cq['cheque_no'] ?? '') === $targetId) {
-                        $oldStatus = $cq['status'] ?? '';
-                        $cq['status'] = $newStatus;
+                        $oldStatus = trim((string)($cq['status'] ?? ''));
+                        $wasRealized = $isChequeRealizedStatus($oldStatus);
+                        $nowRealized = $isChequeRealizedStatus($newStatus);
                         $amt = floatval($cq['amount'] ?? 0);
-                        $targetBankName = 'Abu Dhabi Commercial Bank (ADCB)';
+                        $isInward = (($cq['type'] ?? 'inward') === 'inward');
+                        $targetBankName = $cq['bank_account_name'] ?? 'Abu Dhabi Commercial Bank (ADCB)';
 
+                        $cq['status'] = $newStatus;
+                        $matchedChequeId = $cq['id'] ?? $targetId;
+                        $matchedOldStatus = $oldStatus;
                         if (!empty($bankAccId)) {
                             $cq['bank_account_id'] = $bankAccId;
                         }
-
-                        if (($newStatus === 'Cleared' || $newStatus === 'Deposited') && $oldStatus !== 'Cleared') {
-                            if ($amt > 0 && !empty($db['bank_accounts'])) {
-                                foreach ($db['bank_accounts'] as &$b) {
-                                    if (($b['id'] ?? '') === $bankAccId || (empty($bankAccId) && strtolower($b['bank_name'] ?? '') === strtolower($cq['bank_name'] ?? ''))) {
-                                        $targetBankName = $b['bank_name'] ?? $targetBankName;
-                                        $cq['bank_account_name'] = $targetBankName;
-                                        if (($cq['type'] ?? '') === 'inward') {
-                                            $b['balance'] = floatval($b['balance'] ?? 0) + $amt;
-                                        } else {
-                                            $b['balance'] = floatval($b['balance'] ?? 0) - $amt;
-                                        }
-                                        if ($pdo) {
-                                            try {
-                                                $stmtBa = $pdo->prepare("UPDATE finance_bank_accounts SET balance = :bal, updated_at = NOW() WHERE id = :bid");
-                                                $stmtBa->execute([':bal' => $b['balance'], ':bid' => $b['id']]);
-                                            } catch (Exception $e) {}
-                                        }
-                                        break;
-                                    }
-                                }
-                                unset($b);
+                        if (!empty($body['deposit_date']) || (empty($cq['deposit_date']) && $nowRealized)) {
+                            $cq['deposit_date'] = $depDate;
+                        }
+                        if ($nowRealized) {
+                            $cq['cleared_date'] = !empty($body['deposit_date']) ? $depDate : ($cq['cleared_date'] ?? $depDate);
+                            if (!empty($depRef) || empty($cq['deposit_reference'])) {
+                                $cq['deposit_reference'] = !empty($depRef) ? $depRef : ('CHQ-' . ($cq['cheque_no'] ?? ''));
                             }
+                        }
+                        $cq['updated_at'] = date('c');
 
-                            // Record into bank_transfers
-                            $wireId = 'wire-chq-' . ($cq['id'] ?? $cq['cheque_no']);
+                        // Credit/debit bank only on state transition (prevents double-posting on Deposited -> Cleared)
+                        $bankDelta = 0.0;
+                        if ($nowRealized && !$wasRealized) {
+                            $bankDelta = $isInward ? $amt : -$amt;
+                        } elseif (!$nowRealized && $wasRealized) {
+                            $bankDelta = $isInward ? -$amt : $amt;
+                        }
+                        if ($bankDelta != 0.0 && $amt > 0 && !empty($db['bank_accounts'])) {
+                            foreach ($db['bank_accounts'] as &$b) {
+                                if (($b['id'] ?? '') === $bankAccId || (empty($bankAccId) && strtolower($b['bank_name'] ?? '') === strtolower($cq['bank_name'] ?? ''))) {
+                                    $targetBankName = $b['bank_name'] ?? $targetBankName;
+                                    $cq['bank_account_name'] = $targetBankName;
+                                    $b['balance'] = floatval($b['balance'] ?? 0) + $bankDelta;
+                                    if ($pdo) {
+                                        try {
+                                            $stmtBa = $pdo->prepare("UPDATE finance_bank_accounts SET balance = :bal, data_json = JSON_SET(data_json, '$.balance', :bal), updated_at = NOW() WHERE id = :bid");
+                                            $stmtBa->execute([':bal' => $b['balance'], ':bid' => $b['id']]);
+                                        } catch (Exception $e) {}
+                                    }
+                                    break;
+                                }
+                            }
+                            unset($b);
+                        }
+                        if (empty($cq['bank_account_name'])) {
+                            $cq['bank_account_name'] = $targetBankName;
+                        }
+
+                        $wireId = 'wire-chq-' . ($cq['id'] ?? $cq['cheque_no']);
+                        if ($nowRealized) {
+                            // Upsert clearance wire by unique cheque id (never merge by cheque_no: duplicates exist, e.g. 019284)
                             $finalWireRef = !empty($depRef) ? $depRef : ('CHQ-' . ($cq['cheque_no'] ?? ''));
-                            $finalPurpose = !empty($depNotes) ? $depNotes : ('Cheque #' . ($cq['cheque_no'] ?? '') . ' deposit from ' . ($cq['party_name'] ?? ''));
+                            $finalPurpose = !empty($depNotes) ? $depNotes : ('Cheque #' . ($cq['cheque_no'] ?? '') . ($isInward ? ' deposit from ' : ' payment to ') . ($cq['party_name'] ?? ''));
                             $wireObj = [
                                 'id' => $wireId,
                                 'company_id' => $cq['company_id'] ?? 'rayan-corp-uae',
@@ -12055,8 +12125,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'counterparty' => $cq['party_name'] ?? 'Customer',
                                 'source_account_id' => $bankAccId,
                                 'source_bank' => $targetBankName . ' (' . ($cq['currency'] ?? 'AED') . ')',
-                                'type' => ($cq['type'] ?? 'inward') === 'inward' ? 'inward' : 'outward',
-                                'type_label' => ($cq['type'] ?? 'inward') === 'inward' ? 'Inward Cheque Deposit' : 'Outward Cheque Disbursal',
+                                'type' => $isInward ? 'inward' : 'outward',
+                                'type_label' => $isInward ? 'Inward Cheque Deposit' : 'Outward Cheque Disbursal',
                                 'amount' => $amt,
                                 'currency' => $cq['currency'] ?? 'AED',
                                 'purpose' => $finalPurpose,
@@ -12064,19 +12134,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'created_at' => date('c')
                             ];
                             if (!isset($db['bank_transfers']) || !is_array($db['bank_transfers'])) $db['bank_transfers'] = [];
-                            $foundW = false;
-                            foreach ($db['bank_transfers'] as &$btItem) {
-                                if (($btItem['id'] ?? '') === $wireId || ($btItem['reference_no'] ?? '') === $finalWireRef) {
-                                    $btItem = array_merge($btItem, $wireObj);
-                                    $foundW = true;
+                            $foundIdx = -1;
+                            foreach ($db['bank_transfers'] as $bi => $btItem) {
+                                if (($btItem['id'] ?? '') === $wireId) {
+                                    $foundIdx = $bi;
                                     break;
                                 }
                             }
-                            unset($btItem);
-                            if (!$foundW) {
+                            if ($foundIdx >= 0) {
+                                $existingW = $db['bank_transfers'][$foundIdx];
+                                if (empty($body['deposit_date'])) {
+                                    $wireObj['transfer_date'] = $existingW['transfer_date'] ?? ($existingW['date'] ?? $wireObj['transfer_date']);
+                                    $wireObj['date'] = $existingW['date'] ?? $wireObj['transfer_date'];
+                                }
+                                if (empty($depRef)) {
+                                    $wireObj['reference_no'] = $existingW['reference_no'] ?? $wireObj['reference_no'];
+                                }
+                                if (empty($depNotes)) {
+                                    $wireObj['purpose'] = $existingW['purpose'] ?? $wireObj['purpose'];
+                                }
+                                if (empty($body['bank_account_id']) && !empty($existingW['source_account_id'])) {
+                                    $wireObj['source_account_id'] = $existingW['source_account_id'];
+                                }
+                                if (!empty($existingW['created_at'])) {
+                                    $wireObj['created_at'] = $existingW['created_at'];
+                                }
+                                $db['bank_transfers'][$foundIdx] = array_merge($existingW, $wireObj);
+                            } else {
                                 array_unshift($db['bank_transfers'], $wireObj);
                             }
-
                             if ($pdo) {
                                 try {
                                     $stmtBt = $pdo->prepare("REPLACE INTO finance_bank_transfers (id, company_id, reference_no, transfer_date, counterparty, source_account_id, source_bank, type, amount, currency, purpose, status, data_json, updated_at) VALUES (:id, :company_id, :reference_no, :transfer_date, :counterparty, :source_account_id, :source_bank, :type, :amount, :currency, :purpose, :status, :data_json, NOW())");
@@ -12097,19 +12183,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     ]);
                                 } catch (Exception $e) {}
                             }
+                        } elseif ($wasRealized && !$nowRealized) {
+                            // Reverted from Cleared/Deposited to pending/bounced — remove clearance wire
+                            if (!empty($db['bank_transfers']) && is_array($db['bank_transfers'])) {
+                                $db['bank_transfers'] = array_values(array_filter($db['bank_transfers'], function($bt) use ($wireId) {
+                                    return ($bt['id'] ?? '') !== $wireId;
+                                }));
+                            }
+                            if ($pdo) {
+                                try {
+                                    $stmtDelW = $pdo->prepare("DELETE FROM finance_bank_transfers WHERE id = :id");
+                                    $stmtDelW->execute([':id' => $wireId]);
+                                } catch (Exception $e) {}
+                            }
+                        }
+
+                        // Keep linked customer receipt cheque_status in sync with cheque register
+                        $receiptStatusMap = [
+                            'Cleared' => 'Cleared & Verified',
+                            'Deposited' => 'Deposited - Under Clearance',
+                            'Security Cheque' => 'Security Cheque',
+                            'Post-Dated Cheque (PDC)' => 'Post-Dated Cheque (PDC)',
+                            'In Hand' => 'Post-Dated Cheque (PDC)',
+                            'Returned' => 'Returned',
+                            'Bounced' => 'Bounced',
+                        ];
+                        $newReceiptChequeStatus = $receiptStatusMap[$newStatus] ?? $newStatus;
+                        $linkedRcpId = $cq['receipt_id'] ?? '';
+                        if (empty($linkedRcpId) && strpos((string)($cq['id'] ?? ''), 'chq-rcp-') === 0) {
+                            $linkedRcpId = substr((string)$cq['id'], 8);
+                        }
+                        if (!empty($linkedRcpId)) {
+                            if (!empty($db['customer_receipts']) && is_array($db['customer_receipts'])) {
+                                foreach ($db['customer_receipts'] as &$rcpItem) {
+                                    if (($rcpItem['id'] ?? '') === $linkedRcpId) {
+                                        $rcpItem['cheque_status'] = $newReceiptChequeStatus;
+                                        $rcpItem['updated_at'] = date('c');
+                                        break;
+                                    }
+                                }
+                                unset($rcpItem);
+                            }
+                            if ($pdo) {
+                                try {
+                                    $stmtRcpUp = $pdo->prepare("UPDATE finance_receipts SET data_json = JSON_SET(data_json, '$.cheque_status', :cs), updated_at = NOW() WHERE id = :id");
+                                    $stmtRcpUp->execute([':cs' => $newReceiptChequeStatus, ':id' => $linkedRcpId]);
+                                } catch (Exception $e) {}
+                                try {
+                                    $stmtRcpUp2 = $pdo->prepare("UPDATE finance_customer_receipts SET data_json = JSON_SET(data_json, '$.cheque_status', :cs), updated_at = NOW() WHERE id = :id");
+                                    $stmtRcpUp2->execute([':cs' => $newReceiptChequeStatus, ':id' => $linkedRcpId]);
+                                } catch (Exception $e) {}
+                            }
                         }
 
                         if ($pdo) {
                             try {
-                                $stmtCq = $pdo->prepare("UPDATE finance_cheques SET status = :st, data_json = JSON_SET(data_json, '$.status', :st, '$.bank_account_id', :bid, '$.bank_account_name', :bname), updated_at = NOW() WHERE id = :id OR cheque_no = :id");
-                                $stmtCq->execute([':st' => $newStatus, ':bid' => $cq['bank_account_id'] ?? '', ':bname' => $cq['bank_account_name'] ?? '', ':id' => $targetId]);
+                                $cqJson = json_encode($cq, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                                $stmtCq = $pdo->prepare("UPDATE finance_cheques SET status = :st, notes = :notes, data_json = :json, updated_at = NOW() WHERE id = :id");
+                                $stmtCq->execute([':st' => $newStatus, ':notes' => ($cq['notes'] ?? ''), ':json' => $cqJson, ':id' => $matchedChequeId]);
                             } catch (Exception $e) {}
                         }
                         break;
                     }
                 }
                 unset($cq);
-                $addAuditLog('update', 'cheque', $targetId, 'Updated cheque status to ' . $newStatus);
+                if (!empty($matchedChequeId)) {
+                    $addAuditLog('update', 'cheque', $matchedChequeId, 'Updated cheque status from ' . ($matchedOldStatus ?: '—') . ' to ' . $newStatus);
+                }
             }
             break;
 
