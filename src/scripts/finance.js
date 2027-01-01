@@ -2638,7 +2638,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v268';
+    const CURRENT_DB_VERSION = 'v2026_clean_v269';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -37253,11 +37253,11 @@ Scope of Work & Technical Execution:
               <table style="width:100%; table-layout:fixed; border-collapse:collapse; border:1.5px solid #111827; font-size:0.78rem; font-family:'Plus Jakarta Sans', sans-serif;">
                 <colgroup>
                   <col style="width:5%;">   <!-- Sr. No -->
-                  <col style="width:41%;">  <!-- Description of Credit / Return Adjustment -->
-                  <col style="width:18%;">  <!-- Linked Invoice Ref -->
+                  <col style="width:33%;">  <!-- Description of Credit / Return Adjustment -->
+                  <col style="width:17%;">  <!-- Linked Invoice Ref -->
                   <col style="width:12%;">  <!-- Taxable Credited -->
                   <col style="width:10%;">  <!-- VAT 5% -->
-                  <col style="width:14%;">  <!-- Total Credit -->
+                  <col style="width:23%;">  <!-- Total Credit (wide enough for "AED 66,787.45" without clipping) -->
                 </colgroup>
                 <thead>
                   <tr style="background:#ffffff; color:#111827; border-bottom:1.5px solid #111827;">
@@ -37265,11 +37265,11 @@ Scope of Work & Technical Execution:
                       <div>Sr. No.</div>
                       <div style="font-size:0.68rem; font-weight:600; font-family:'Amiri', serif;">رقم</div>
                     </th>
-                    <th style="border:1px solid #111827; padding:5px 8px; width:41%; vertical-align:middle; text-align:left;">
+                    <th style="border:1px solid #111827; padding:5px 8px; width:33%; vertical-align:middle; text-align:left;">
                       <div>Description of Adjustment / Return</div>
                       <div style="font-size:0.68rem; font-weight:600; font-family:'Amiri', serif;">بيان الإشعار الدائن وتفاصيل التعديل</div>
                     </th>
-                    <th style="border:1px solid #111827; padding:5px 6px; width:18%; text-align:center; vertical-align:middle;">
+                    <th style="border:1px solid #111827; padding:5px 6px; width:17%; text-align:center; vertical-align:middle;">
                       <div>Invoice Ref</div>
                       <div style="font-size:0.68rem; font-weight:600; font-family:'Amiri', serif;">مرجع الفاتورة</div>
                     </th>
@@ -37281,7 +37281,7 @@ Scope of Work & Technical Execution:
                       <div>VAT 5%</div>
                       <div style="font-size:0.68rem; font-weight:600; font-family:'Amiri', serif;">ضريبة</div>
                     </th>
-                    <th style="border:1px solid #111827; padding:5px 6px; width:14%; text-align:right; vertical-align:middle;">
+                    <th style="border:1px solid #111827; padding:5px 6px; width:23%; text-align:right; vertical-align:middle;">
                       <div>Total (${curr})</div>
                       <div style="font-size:0.68rem; font-weight:600; font-family:'Amiri', serif;">المبلغ الدائن</div>
                     </th>
