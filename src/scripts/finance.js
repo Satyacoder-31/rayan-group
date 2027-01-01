@@ -2638,7 +2638,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v267';
+    const CURRENT_DB_VERSION = 'v2026_clean_v268';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -25473,16 +25473,27 @@ Scope of Work & Technical Execution:
     const isIndia = (inv.company_id || this.activeCompanyId) === 'ashaz-eng-in';
     const currLabel = isIndia ? 'INR' : 'AED';
     const currSym = isIndia ? '₹' : 'AED ';
-    // Use the invoice's ACTUAL VAT ratio (some invoices are 0% VAT)
+    // Use the invoice's ACTUAL VAT rate on the NET (taxable) value — 5% UAE / 18% India / 0% zero-rated.
+    // NOTE: invVat / invGrand is the VAT fraction of the GROSS (5/105 = 4.7619%) — must NOT be applied to a net taxable amount.
     const invGrand = Number(inv.grand_total) || 0;
     const invVat = Number(inv.total_tax ?? inv.vat_total) || 0;
-    const taxRate = invGrand > 0 ? (invVat / invGrand) : (isIndia ? 0.18 : 0.05);
+    const invNet = invGrand - invVat;
+    // Snap tiny rounding drift in the invoice totals (e.g. 5.00000189% → 5%) so net/VAT split stays in whole fils
+    const taxRate = invNet > 0.005 ? Math.round(Math.max(0, invVat / invNet) * 10000) / 10000 : (isIndia ? 0.18 : 0.05);
 
     const availableInvoices = (this.db?.invoices || []).filter(i => this.matchesActiveCompany(i.company_id) && i.status !== 'void');
 
     const currentBal = Math.max(0, Math.round((Number(inv.balance_due) || 0) * 100) / 100);
-    const defTaxable = inv.taxable_subtotal || Math.round((currentBal / (1 + taxRate)) * 100) / 100;
+    // Default = full remaining balance split into net + VAT (never the invoice's full taxable subtotal)
+    const defTaxable = Math.round((currentBal / (1 + taxRate)) * 100) / 100;
     const defTax = Math.round((currentBal - defTaxable) * 100) / 100;
+    const todayStr = new Date().toISOString().split('T')[0];
+    // VAT for a given taxable amount. Truncate to fils so 0.355 rounds down (63,607.10 × 5% = 3,180.35),
+    // and when the taxable amount equals the full remaining balance use the exact remainder as VAT.
+    const calcTax = (taxable) => {
+      if (Math.abs(taxable - defTaxable) <= 0.01) return defTax;
+      return Math.max(0, Math.floor(taxable * taxRate * 100 + 1e-6) / 100);
+    };
 
     const modalHtml = `
       <div class="fin-modal-backdrop open" id="modal-cn">
@@ -25512,6 +25523,17 @@ Scope of Work & Technical Execution:
                   </button>
                 </div>
               ` : ''}
+
+              <div class="fin-form-grid-2">
+                <div class="fin-form-group">
+                  <label class="fin-form-label">Credit Note Date <span style="color:#ef4444;">*</span></label>
+                  <input type="date" id="cn-date" class="fin-form-input" required value="${todayStr}">
+                </div>
+                <div class="fin-form-group">
+                  <label class="fin-form-label">VAT Rate Applied</label>
+                  <input type="text" class="fin-form-input" disabled value="${taxRate <= 0.0001 ? '0% (No VAT / Zero-rated)' : (Math.round(taxRate * 10000) / 100) + '% VAT on taxable value'}">
+                </div>
+              </div>
 
               <div class="fin-form-group">
                 <label class="fin-form-label">Credit Adjustment Reason <span style="color:#ef4444;">*</span></label>
@@ -25552,7 +25574,7 @@ Scope of Work & Technical Execution:
     const updatePreview = () => {
       const taxable = Number(document.getElementById('cn-taxable')?.value) || 0;
       const taxInput = document.getElementById('cn-tax')?.value;
-      const tax = (taxInput !== '' && !isNaN(Number(taxInput))) ? Number(taxInput) : Math.round(taxable * taxRate * 100) / 100;
+      const tax = (taxInput !== '' && !isNaN(Number(taxInput))) ? Number(taxInput) : calcTax(taxable);
       const total = Math.round((taxable + tax) * 100) / 100;
       const preview = document.getElementById('cn-calc-total-preview');
       if (preview) preview.textContent = this.formatCurrency(total);
@@ -25561,7 +25583,7 @@ Scope of Work & Technical Execution:
     document.getElementById('cn-taxable')?.addEventListener('input', () => {
       const taxable = Number(document.getElementById('cn-taxable')?.value) || 0;
       const taxField = document.getElementById('cn-tax');
-      if (taxField) taxField.value = (Math.round(taxable * taxRate * 100) / 100).toFixed(2);
+      if (taxField) taxField.value = calcTax(taxable).toFixed(2);
       updatePreview();
     });
     document.getElementById('cn-tax')?.addEventListener('input', updatePreview);
@@ -25578,7 +25600,7 @@ Scope of Work & Technical Execution:
       e.preventDefault();
       let taxable = Number(document.getElementById('cn-taxable').value) || 0;
       let taxInput = document.getElementById('cn-tax').value.trim();
-      let tax = taxInput !== '' ? Number(taxInput) : Math.round(taxable * taxRate * 100) / 100;
+      let tax = taxInput !== '' ? Number(taxInput) : calcTax(taxable);
       let totalCredit = Math.round((taxable + tax) * 100) / 100;
 
       // 01-fils tolerance check: if total credit is within 0.02 of current invoice balance due, snap exactly to balance due
@@ -25587,7 +25609,7 @@ Scope of Work & Technical Execution:
         tax = Math.round((totalCredit - taxable) * 100) / 100;
       }
 
-      const cnDate = inv.invoice_date || new Date().toISOString().split('T')[0];
+      const cnDate = document.getElementById('cn-date')?.value || todayStr || inv.invoice_date || new Date().toISOString().split('T')[0];
       const payload = {
         credit_note: {
           id: 'cn-' + Date.now(),
