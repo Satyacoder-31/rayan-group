@@ -2686,7 +2686,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v271';
+    const CURRENT_DB_VERSION = 'v2026_clean_v272';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -22629,7 +22629,7 @@ class FinanceApp {
               <!-- SECTION 1B: SALES CREDIT NOTES & ADJUSTMENTS -->
               ${(ledger.prjCreditNotes && ledger.prjCreditNotes.length > 0) ? `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0 0.4rem 0;">
-                  <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#9333ea; margin:0; text-transform:uppercase;">
+                  <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#5b21b6; margin:0; text-transform:uppercase;">
                     1B. Sales Credit Notes &amp; Receivable Adjustments
                   </h4>
                   <span style="font-size:0.72rem; color:#64748b;">${ledger.prjCreditNotes.length} credit note(s) applied</span>
@@ -22637,7 +22637,7 @@ class FinanceApp {
                 <div class="fin-doc-table-wrapper" style="margin:0 0 1.15rem 0;">
                   <table style="width:100%; border-collapse:collapse; font-size:0.72rem; table-layout:fixed;">
                     <thead>
-                      <tr style="background:#581c87; color:#ffffff;">
+                      <tr style="background:#f3e8ff; color:#3b0764; border-bottom:2px solid #7e22ce;">
                         <th style="padding:6px; text-align:left; width:12%; white-space:nowrap;">Date</th>
                         <th style="padding:6px; text-align:left; width:22%; white-space:nowrap;">Credit Note #</th>
                         <th style="padding:6px; text-align:left; width:20%; white-space:nowrap;">Ref. Invoice #</th>
@@ -22650,22 +22650,22 @@ class FinanceApp {
       const cnAmt = Number(cn.total_credit_amount) || ((Number(cn.taxable_amount) || 0) + (Number(cn.tax_amount) || 0));
       return `
                           <tr style="border-bottom:1px solid #e2e8f0;">
-                            <td style="padding:6px; color:#64748b; white-space:nowrap;">${this.formatDate(cn.credit_note_date || cn.date)}</td>
-                            <td style="padding:6px 4px; font-weight:700; color:#9333ea; white-space:nowrap;">
+                            <td style="padding:6px; color:#475569; white-space:nowrap;">${this.formatDate(cn.credit_note_date || cn.date)}</td>
+                            <td style="padding:6px 4px; font-weight:700; color:#5b21b6; white-space:nowrap;">
                               <span style="font-size:0.69rem; font-weight:700; white-space:nowrap; letter-spacing:-0.01em;">${cn.credit_note_no}</span>
-                              <span style="font-size:0.58rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 4px; border-radius:3px; margin-left:3px; background:rgba(147,51,234,0.1); color:#9333ea; border:1px solid rgba(147,51,234,0.25); vertical-align:middle; white-space:nowrap;">APPLIED</span>
+                              <span style="font-size:0.58rem; font-weight:700; text-transform:uppercase; display:inline-block; padding:1px 4px; border-radius:3px; margin-left:3px; background:#ede9fe; color:#5b21b6; border:1px solid #c4b5fd; vertical-align:middle; white-space:nowrap;">APPLIED</span>
                             </td>
                             <td style="padding:6px; color:#0f172a; font-family:monospace; font-weight:600; white-space:nowrap;">${cn.ref_invoice_no || cn.invoice_no || '—'}</td>
-                            <td style="padding:6px; color:#475569; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${cn.adjustment_reason || cn.reason || 'Deduction / settlement adjustment'}</td>
-                            <td style="padding:6px; text-align:right; font-weight:800; color:#9333ea; white-space:nowrap;">-${currSym}${cnAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                            <td style="padding:6px; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${cn.adjustment_reason || cn.reason || 'Deduction / settlement adjustment'}</td>
+                            <td style="padding:6px; text-align:right; font-weight:800; color:#5b21b6; white-space:nowrap;">-${currSym}${cnAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                           </tr>
                         `;
     }).join('')}
                     </tbody>
                     <tfoot>
                       <tr style="background:#faf5ff; font-weight:800; border-top:1px solid #d8b4fe;">
-                        <td colspan="4" style="padding:6px; text-align:right; text-transform:uppercase; color:#6b21a8;">Total Credit Notes Deducted:</td>
-                        <td style="padding:6px; text-align:right; color:#9333ea; font-weight:800; white-space:nowrap;">-${currSym}${ledger.credited.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td colspan="4" style="padding:6px; text-align:right; text-transform:uppercase; color:#4c1d95;">Total Credit Notes Deducted:</td>
+                        <td style="padding:6px; text-align:right; color:#5b21b6; font-weight:800; white-space:nowrap;">-${currSym}${ledger.credited.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -23139,7 +23139,7 @@ class FinanceApp {
               <!-- SECTION 2: SALES CREDIT NOTES -->
               ${(ledger.prjCreditNotes && ledger.prjCreditNotes.length > 0) ? `
                 <div style="display:flex; justify-content:space-between; align-items:center; margin:1rem 0 0.4rem 0;">
-                  <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#9333ea; margin:0; text-transform:uppercase;">
+                  <h4 style="font-family:'Outfit', sans-serif; font-size:0.85rem; font-weight:800; color:#5b21b6; margin:0; text-transform:uppercase;">
                     ${nextSoaSec()}. Credit Notes &amp; Receivable Adjustments
                   </h4>
                   <span style="font-size:0.72rem; color:#64748b;">${ledger.prjCreditNotes.length} credit note(s) applied</span>
@@ -23147,7 +23147,7 @@ class FinanceApp {
                 <div class="fin-doc-table-wrapper" style="margin:0 0 1.15rem 0;">
                   <table style="width:100%; border-collapse:collapse; font-size:0.72rem; table-layout:fixed;">
                     <thead>
-                      <tr style="background:#581c87; color:#ffffff;">
+                      <tr style="background:#f3e8ff; color:#3b0764; border-bottom:2px solid #7e22ce;">
                         <th style="padding:6px; text-align:left; width:13%; white-space:nowrap;">Date</th>
                         <th style="padding:6px; text-align:left; width:24%; white-space:nowrap;">Credit Note #</th>
                         <th style="padding:6px; text-align:left; width:22%; white-space:nowrap;">Ref. Invoice #</th>
@@ -23160,19 +23160,19 @@ class FinanceApp {
       const cnAmt = Number(cn.total_credit_amount) || ((Number(cn.taxable_amount) || 0) + (Number(cn.tax_amount) || 0));
       return `
                           <tr style="border-bottom:1px solid #e2e8f0;">
-                            <td style="padding:6px; color:#64748b; white-space:nowrap;">${this.formatDate(cn.credit_note_date || cn.date)}</td>
-                            <td style="padding:6px 4px; font-weight:700; color:#9333ea; white-space:nowrap;">${cn.credit_note_no}</td>
+                            <td style="padding:6px; color:#475569; white-space:nowrap;">${this.formatDate(cn.credit_note_date || cn.date)}</td>
+                            <td style="padding:6px 4px; font-weight:700; color:#5b21b6; white-space:nowrap;">${cn.credit_note_no}</td>
                             <td style="padding:6px; color:#0f172a; font-family:monospace; font-weight:600; white-space:nowrap;">${cn.ref_invoice_no || cn.invoice_no || '—'}</td>
-                            <td style="padding:6px; color:#475569; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${cn.adjustment_reason || cn.reason || 'Deduction / settlement adjustment'}</td>
-                            <td style="padding:6px; text-align:right; font-weight:800; color:#9333ea; white-space:nowrap;">-${currSym}${cnAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                            <td style="padding:6px; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${cn.adjustment_reason || cn.reason || 'Deduction / settlement adjustment'}</td>
+                            <td style="padding:6px; text-align:right; font-weight:800; color:#5b21b6; white-space:nowrap;">-${currSym}${cnAmt.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                           </tr>
                         `;
     }).join('')}
                     </tbody>
                     <tfoot>
                       <tr style="background:#faf5ff; font-weight:800; border-top:1px solid #d8b4fe;">
-                        <td colspan="4" style="padding:6px; text-align:right; text-transform:uppercase; color:#6b21a8;">Total Credit Notes Deducted:</td>
-                        <td style="padding:6px; text-align:right; color:#9333ea; font-weight:800; white-space:nowrap;">-${currSym}${ledger.credited.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                        <td colspan="4" style="padding:6px; text-align:right; text-transform:uppercase; color:#4c1d95;">Total Credit Notes Deducted:</td>
+                        <td style="padding:6px; text-align:right; color:#5b21b6; font-weight:800; white-space:nowrap;">-${currSym}${ledger.credited.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                       </tr>
                     </tfoot>
                   </table>
