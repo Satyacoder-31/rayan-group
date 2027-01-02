@@ -2686,7 +2686,7 @@ class FinanceApp {
   loadDatabaseLocal() {
     // 0. Cache version check to clear stale localStorage
     const DB_VERSION_KEY = 'rayan_fin_db_version';
-    const CURRENT_DB_VERSION = 'v2026_clean_v273';
+    const CURRENT_DB_VERSION = 'v2026_clean_v274';
     if (localStorage.getItem(DB_VERSION_KEY) !== CURRENT_DB_VERSION) {
       localStorage.removeItem('rayan_fin_db_cache');
       localStorage.removeItem('rayan_fin_deleted_employee_ids');
@@ -32798,7 +32798,8 @@ Scope of Work & Technical Execution:
 
   exportInvoicesCSV() {
     const invoices = (this.db?.invoices || []).filter(i => (i.company_id || 'rayan-corp-uae') === this.activeCompanyId);
-    let csv = 'Invoice Number,Date,Customer,TRN / GSTIN,Place of Supply,Taxable Value,Tax Total,Grand Total,Amount Paid,Balance Due,Status\n';
+    const creditNotes = (this.db?.credit_notes || []).filter(cn => cn.status !== 'void');
+    let csv = 'Invoice Number,Date,Customer,TRN / GSTIN,Place of Supply,Taxable Value,Tax Total,Grand Total,Amount Paid,Balance Due,Status,Credit Note\n';
     invoices.forEach(i => {
       let rawTrn = (i.customer_trn || i.customer_gstin || '').trim();
       if (!rawTrn && i.customer_id) {
@@ -32811,7 +32812,16 @@ Scope of Work & Technical Execution:
       }
       const formattedTrn = rawTrn ? (rawTrn.startsWith("'") ? rawTrn : `'${rawTrn}`) : '';
 
-      csv += `${this.csvEscape(i.invoice_no)},${this.csvEscape(i.invoice_date)},${this.csvEscape(i.customer_name)},${this.csvEscape(formattedTrn)},${this.csvEscape(i.place_of_supply || '')},${Number(i.taxable_subtotal || 0).toFixed(2)},${Number(i.total_tax || 0).toFixed(2)},${Number(i.grand_total || 0).toFixed(2)},${Number(i.amount_paid || 0).toFixed(2)},${Number(i.balance_due || 0).toFixed(2)},${this.csvEscape(i.status || '')}\n`;
+      let credited = 0;
+      creditNotes.forEach(cn => {
+        if (this.matchInvoiceRef(i, cn.invoice_no || cn.ref_invoice_no, cn.invoice_id)) {
+          credited += Number(cn.total_credit_amount) || ((Number(cn.taxable_amount) || 0) + (Number(cn.tax_amount) || 0));
+        }
+      });
+      credited = Math.round(credited * 100) / 100;
+      if (credited <= 0) credited = Number(i.amount_credited) || 0;
+
+      csv += `${this.csvEscape(i.invoice_no)},${this.csvEscape(i.invoice_date)},${this.csvEscape(i.customer_name)},${this.csvEscape(formattedTrn)},${this.csvEscape(i.place_of_supply || '')},${Number(i.taxable_subtotal || 0).toFixed(2)},${Number(i.total_tax || 0).toFixed(2)},${Number(i.grand_total || 0).toFixed(2)},${Number(i.amount_paid || 0).toFixed(2)},${Number(i.balance_due || 0).toFixed(2)},${this.csvEscape(i.status || '')},${credited.toFixed(2)}\n`;
     });
     this.downloadFile(`Rayan_Group_Sales_Invoices_Register_${this.activeCompanyId}.csv`, csv, 'text/csv;charset=utf-8;');
   }
